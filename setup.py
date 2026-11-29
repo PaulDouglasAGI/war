@@ -6,6 +6,10 @@ setup(
     description="Umbra Systems — Automated Penetration Testing Engine",
     packages=find_packages(),
     python_requires=">=3.10",
+    install_requires=[
+        "fastapi",
+        "uvicorn",
+    ],
     extras_require={
         # Optional: enables headless-browser DOM-XSS execution confirmation
         # (phase 11). Chromium is pre-provisioned in the runtime image — install
