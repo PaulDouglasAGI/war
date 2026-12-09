@@ -77,17 +77,18 @@ curl -H "Origin: https://xssonlineaccount.net" \
 
 ### Affected Instances
 
-All 7+ ONA instances tested are vulnerable:
+All 10+ ONA instances tested are vulnerable:
 
 | Instance | Reflects `evilcorporatetools.com`? |
 |----------|-----------------------------------|
 | `accounts.northwestregisteredagent.com` | **YES** (main production API) |
 | `northwestregisteredagent.onlineaccount.net` | YES |
 | `two.onlineaccount.net` | YES (reported in Report 60) |
+| `one.onlineaccount.net` | **YES** (confirmed 2026-12-09) |
+| `accounts.onlineaccount.net` | **YES** (confirmed 2026-12-09) |
 | `formed.onlineaccount.net` | YES |
 | `incorporate.onlineaccount.net` | YES |
 | `api.onlineaccount.net` | YES |
-| `accounts.onlineaccount.net` | YES |
 | `quickpay.onlineaccount.net` | YES |
 
 ### Attack Scenario
