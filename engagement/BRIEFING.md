@@ -21,8 +21,8 @@
 
 **Program:** Corporate Tools (HackerOne)  
 **Handle:** peytonnafziger  
-**In-scope:** corporatetools.com, northwestregisteredagent.com, onlineaccount.net, onlineaccount-payments.com, epik.com  
-**Out-of-scope:** Third-party services, payment processors
+**In-scope:** corporatetools.com, northwestregisteredagent.com, onlineaccount.net, onlineaccount-payments.com  
+**Out-of-scope:** epik.com (explicitly excluded by user), acoparte.com (not confirmed in-scope), third-party services, payment processors
 
 ---
 

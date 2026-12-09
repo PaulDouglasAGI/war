@@ -52,12 +52,7 @@ Pick the top unchecked `[ ]` item. Mark `[x]` when done. Add `[!]` if finding co
 
 ## PRIORITY 3 — Untested In-Scope Domains
 
-- [ ] **Epik.com** — completely untested domain
-  - Subdomain enumeration
-  - OIDC discovery: `/.well-known/openid-configuration`
-  - Feature flags: `/api/v1/features`
-  - Check if NWRA JWT accepted (same auth pattern as builder-api?)
-  - API version discovery: /api/v1/, /api/v2/, /api/v3/
+- [x] **Epik.com** — REMOVED: explicitly excluded from scope by user. Do not test.
   - Any MCP endpoints?
 
 - [ ] **northwestregisteredagent.com** vs onlineaccount.net
