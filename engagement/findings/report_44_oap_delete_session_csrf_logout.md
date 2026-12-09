@@ -18,13 +18,18 @@ Additionally, the session cookies (`token` and `secure_token`) used by the OAP a
 
 ## Affected Hosts
 
-| Host | DELETE /api/v1/session HTTP 200 |
-|------|----------------------------------|
-| `northwestregisteredagent.onlineaccount.net` | Confirmed |
-| `formed.onlineaccount.net` | Confirmed |
-| `one.onlineaccount.net` | Confirmed |
-| `api.onlineaccount.net` | Confirmed |
-| `accounts.onlineaccount.net` | Confirmed |
+| Host | DELETE /api/v1/session HTTP 200 | CORS Suffix Bypass |
+|------|---------------------------------|--------------------|
+| `northwestregisteredagent.onlineaccount.net` | Confirmed | Confirmed (evilonlineaccount.net) |
+| `formed.onlineaccount.net` | Confirmed | Confirmed (Report 39) |
+| `one.onlineaccount.net` | Confirmed | Confirmed (Report 39) |
+| `api.onlineaccount.net` | Confirmed | Confirmed (Report 39) |
+| `accounts.onlineaccount.net` | Confirmed | Confirmed (Report 39) |
+| `quickpay.onlineaccount.net` | Confirmed | Confirmed (evilonlineaccount.net) |
+| `quickpay.northwestregisteredagent.com` | Confirmed | Confirmed (Report 39) |
+| `quickpay.corporatetools.com` | Confirmed | Confirmed (evilcorporatetools.com) |
+
+The 3 QuickPay portals are payment-focused: they accept guest card entry (`guest_pay_card_entry_disabled: false` from `/api/v1/features`) and skip Keycloak authentication entirely per frontend logic. Session destruction on these portals interrupts active payment sessions.
 
 ---
 
