@@ -1,6 +1,6 @@
 # Report 39: CORS Origin Validation Suffix Match Bypass — 8 CT/NWRA Hosts
 
-**Target:** `accounts.northwestregisteredagent.com` (main portal), `northwestregisteredagent.onlineaccount.net`, `formed.onlineaccount.net`, `two.onlineaccount.net`, `oauth.at.two.onlineaccount.net`, `quickpay.northwestregisteredagent.com`, `quickpay.corporatetools.com`, `quickpay.onlineaccount.net`
+**Target:** `accounts.northwestregisteredagent.com` (main portal), `northwestregisteredagent.onlineaccount.net`, `formed.onlineaccount.net`, `two.onlineaccount.net`, `oauth.at.two.onlineaccount.net`, `quickpay.northwestregisteredagent.com`, `quickpay.corporatetools.com`, `quickpay.onlineaccount.net`, `accounts.onlineaccount.net`, `one.onlineaccount.net`, `api.onlineaccount.net`
 **Date:** 2026-12-09
 **Severity:** High (CVSS 8.1 — dependent on session cookie SameSite attribute)
 **CWE:** CWE-942 (Permissive Cross-domain Policy with Untrusted Domains)
@@ -104,8 +104,11 @@ All 8 tested hosts share the same CORS misconfiguration — the flaw is in the s
 | `quickpay.northwestregisteredagent.com` | Guest payment portal | YES |
 | `quickpay.corporatetools.com` | Guest payment portal | YES |
 | `quickpay.onlineaccount.net` | Guest payment portal | YES |
+| `accounts.onlineaccount.net` | CT Vue frontend alt instance | YES |
+| `one.onlineaccount.net` | NWRA OAP (AngularJS) alt instance | YES |
+| `api.onlineaccount.net` | NWRA OAP (AngularJS) alt instance | YES |
 
-`accounts.corporatetools.com` could not be reached via test infrastructure (HTTP 000).
+`accounts.corporatetools.com` could not be reached via test infrastructure (HTTP 000). **11 of 12 tested hosts are vulnerable.**
 
 ---
 
