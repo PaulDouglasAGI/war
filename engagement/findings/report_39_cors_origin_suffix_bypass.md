@@ -1,6 +1,6 @@
-# Report 39: CORS Origin Validation Suffix Match Bypass — onlineaccount.net and corporatetools.com
+# Report 39: CORS Origin Validation Suffix Match Bypass — 8 CT/NWRA Hosts
 
-**Target:** `northwestregisteredagent.onlineaccount.net`, `formed.onlineaccount.net`
+**Target:** `accounts.northwestregisteredagent.com` (main portal), `northwestregisteredagent.onlineaccount.net`, `formed.onlineaccount.net`, `two.onlineaccount.net`, `oauth.at.two.onlineaccount.net`, `quickpay.northwestregisteredagent.com`, `quickpay.corporatetools.com`, `quickpay.onlineaccount.net`
 **Date:** 2026-12-09
 **Severity:** High (CVSS 8.1 — dependent on session cookie SameSite attribute)
 **CWE:** CWE-942 (Permissive Cross-domain Policy with Untrusted Domains)
@@ -9,7 +9,7 @@
 
 ## Summary
 
-The NWRA Online Account Portal (OAP) on `northwestregisteredagent.onlineaccount.net` and `formed.onlineaccount.net` reflects any `Origin` header value that ends with `onlineaccount.net` or `corporatetools.com` as the `Access-Control-Allow-Origin` response header, **always combined with `Access-Control-Allow-Credentials: true`**.
+The CORS origin validation logic on **all tested CT/NWRA frontend API hosts** (8 of 8 tested) reflects any `Origin` header value that ends with `onlineaccount.net` or `corporatetools.com` as the `Access-Control-Allow-Origin` response header, **always combined with `Access-Control-Allow-Credentials: true`**. This includes the primary production customer portal `accounts.northwestregisteredagent.com`.
 
 The check performs a string suffix match (`.endsWith()`) instead of a strict domain-component check, allowing an attacker who registers the domain `evilonlineaccount.net` or `evilcorporatetools.com` to make credentialed cross-origin AJAX requests to all OAP API endpoints on behalf of a logged-in victim.
 
@@ -92,7 +92,20 @@ GET /api/v3/client/invoices/guest_find → Origin reflected for evilonlineaccoun
 GET /api/v3/admin/companies → Origin reflected for evilonlineaccount.net
 ```
 
-Both `northwestregisteredagent.onlineaccount.net` and `formed.onlineaccount.net` have the same CORS misconfiguration.
+All 8 tested hosts share the same CORS misconfiguration — the flaw is in the shared backend API, not a per-host configuration:
+
+| Host | Type | CORS bypass confirmed |
+|------|------|-----------------------|
+| `accounts.northwestregisteredagent.com` | Main customer portal (CT Vue) | YES |
+| `northwestregisteredagent.onlineaccount.net` | NWRA OAP (AngularJS) | YES |
+| `formed.onlineaccount.net` | Formed.com OAP (AngularJS) | YES |
+| `two.onlineaccount.net` | CT Vue frontend alt instance | YES |
+| `oauth.at.two.onlineaccount.net` | CT Vue frontend alt instance | YES |
+| `quickpay.northwestregisteredagent.com` | Guest payment portal | YES |
+| `quickpay.corporatetools.com` | Guest payment portal | YES |
+| `quickpay.onlineaccount.net` | Guest payment portal | YES |
+
+`accounts.corporatetools.com` could not be reached via test infrastructure (HTTP 000).
 
 ---
 
@@ -123,11 +136,14 @@ If the OAP session cookie is `SameSite=None` or `SameSite=Lax` (top-level naviga
 
 ### Attack Scope
 
-If exploited, an attacker can:
+The CORS bypass affects the main production portal (`accounts.northwestregisteredagent.com`) and all payment portals. If exploited:
 1. Read the victim's company names, registrations, orders, compliance events
 2. Read invoice data and payment history
-3. Access any authenticated API endpoint in the OAP on the victim's behalf
-4. Potentially modify data via POST/PUT/DELETE endpoints (domain transfers, payment methods, etc.)
+3. Access any authenticated API endpoint on behalf of a logged-in victim
+4. Modify data via POST/PUT/DELETE endpoints (domain transfers, payment methods, company amendments)
+5. On quickpay portals: steal guest payment link tokens without needing a victim session
+
+The quickpay hosts are additionally impactful because they accept payment card input and are specifically targeted at users receiving invoice payment links.
 
 ---
 
@@ -147,23 +163,25 @@ The session cookie SameSite attribute could not be verified in this engagement (
 ## Reproduction
 
 ```bash
-# Confirm suffix match bypass
-curl -sI https://northwestregisteredagent.onlineaccount.net/api/v3/client/invoices/guest_find \
+# Confirm suffix match bypass on main production portal
+curl -sI https://accounts.northwestregisteredagent.com/api/v3/client/invoices/guest_find \
   -H "Origin: https://evilonlineaccount.net" | grep access-control
 # Returns:
 # access-control-allow-origin: https://evilonlineaccount.net
 # access-control-allow-methods: GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
 # access-control-allow-credentials: true
 
-# Confirm on formed.onlineaccount.net
-curl -sI https://formed.onlineaccount.net/api/v3/client/invoices/guest_find \
+# Same on OAP instances
+curl -sI https://northwestregisteredagent.onlineaccount.net/api/v3/client/invoices/guest_find \
   -H "Origin: https://evilonlineaccount.net" | grep access-control
-# Same result
 
-# Confirm on authenticated endpoint
-curl -sI https://northwestregisteredagent.onlineaccount.net/api/v3/client/companies \
-  -H "Origin: https://evilcorporatetools.com" | grep access-control
-# Returns reflected origin with credentials: true
+# Same on quickpay portals (payment link portals)
+curl -sI https://quickpay.northwestregisteredagent.com/api/v3/client/invoices/guest_find \
+  -H "Origin: https://evilonlineaccount.net" | grep access-control
+
+# Same on alternative CT frontend instances
+curl -sI https://two.onlineaccount.net/api/v3/client/invoices/guest_find \
+  -H "Origin: https://evilonlineaccount.net" | grep access-control
 ```
 
 ---
