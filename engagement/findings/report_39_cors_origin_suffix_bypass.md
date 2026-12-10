@@ -107,8 +107,19 @@ All 8 tested hosts share the same CORS misconfiguration — the flaw is in the s
 | `accounts.onlineaccount.net` | CT Vue frontend alt instance | YES |
 | `one.onlineaccount.net` | NWRA OAP (AngularJS) alt instance | YES |
 | `api.onlineaccount.net` | NWRA OAP (AngularJS) alt instance | YES |
+| `chat-agent.corporatetools.com` | AI chat agent service | YES |
 
-`accounts.corporatetools.com` could not be reached via test infrastructure (HTTP 000). **11 of 12 tested hosts are vulnerable.**
+`accounts.corporatetools.com` could not be reached via test infrastructure (HTTP 000). **12 of 13 tested hosts are vulnerable.**
+
+### chat-agent.corporatetools.com (additional instance — 2026-12-10)
+
+```bash
+curl -sI -H "Origin: https://evil.corporatetools.com" https://chat-agent.corporatetools.com/health
+# access-control-allow-origin: https://evil.corporatetools.com
+# access-control-allow-credentials: true
+```
+
+`chat-agent.corporatetools.com` is a FastAPI/uvicorn AI agent runtime (MCP server backend). It reflects `*.corporatetools.com` origins with `ACAC: true`. The `/health` endpoint is unauthenticated; all other endpoints require a KC Bearer token from `id.corporatetools.com/auth/realms/corptools`. An attacker who can steal a victim's CT KC token via another vulnerability could use this CORS bypass to call the chat agent API cross-origin as the victim.
 
 ---
 
