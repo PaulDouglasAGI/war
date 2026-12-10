@@ -1,6 +1,6 @@
 # Engagement Work Queue
 **Program:** Corporate Tools Bug Bounty  
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-10
 
 Pick the top unchecked `[ ]` item. Mark `[x]` when done. Add `[!]` if finding confirmed.
 
@@ -110,9 +110,45 @@ Pick the top unchecked `[ ]` item. Mark `[x]` when done. Add `[!]` if finding co
 
 ---
 
+## PRIORITY 2 — New Attack Surface (additions from 2026-12-10 session)
+
+- [!] **[report_94] Unauthenticated feedback endpoint + rate limit bypass + account injection** — CONFIRMED
+  - POST /api/v3/client/feedback accepts no auth, creates records for any company_id
+  - v2, v3, two.onlineaccount.net all affected
+  - **XSS in comment field UNTESTED — requires supervision (see below)**
+
+- [ ] **Feedback comment stored XSS** — REQUIRES USER PRESENT
+  - Endpoint: POST /api/v3/client/feedback (unauthenticated)
+  - `comment` field stored without sanitization check needed
+  - Test if XSS payload in comment renders in admin queue / customer view
+  - **DO NOT RUN UNSUPERVISED**
+
+- [ ] **industry-insights-api.corporatetools.com** deeper analysis
+  - `/api/v1/insights` → 401, `/api/v1/reports` → 401
+  - Requires KC auth to explore further
+  - No CORS vulnerability (checked)
+
+- [ ] **Tokenizer embed forms** (`embed.securepay.onlineaccount-payments.com`)
+  - `/embed/v1/payment_method_form`, `/embed/v1/signup_form`, `/embed/v1/cvv_verification_form` → all 401
+  - postMessage origin validation check (requires browser + supervised session)
+
+- [ ] **v2-chat.corporatetools.com AnyCable deep subscription test**
+  - Unauthenticated connect works (HTTP/1.1 upgrade required)
+  - Try all channel names from bundle: `ChatChannel`, `NotificationChannel`, `ActivityChannel`
+  - Requires KC token to subscribe to most channels
+
+- [x] **stageline.corporatetools.com** security headers — documented in report_93
+- [x] **WordPress REST API** info disclosure — documented in report_92
+- [x] **two.onlineaccount.net** CORS wildcard suffix match — same as v3 (confirmed, extends report scope)
+- [x] **matomo.corporatetools.com** — /matomo.php 200, admin panel nginx-blocked, PHP 8.4.28 disclosed, low value
+- [x] **industry-insights-api.corporatetools.com** — no CORS, auth-gated, low unauthenticated surface
+
+---
+
 ## SKIP (DO NOT DO UNSUPERVISED)
 
-- [ ] **Stored XSS on acoparte.com** — REQUIRES USER PRESENT, do not run autonomously
+- [ ] **Stored XSS on acoparte.com** — REMOVED: acoparte.com not a confirmed target, skip entirely
+- [ ] **Feedback comment XSS** — REQUIRES USER PRESENT (see Priority 2 above)
 
 ---
 
@@ -132,3 +168,13 @@ Pick the top unchecked `[ ]` item. Mark `[x]` when done. Add `[!]` if finding co
 - [x] compliance_events with cross-account company_id: 200 but data scoped correctly
 - [x] NWRA MCP cross-account company access: properly blocked (404)
 - [x] Services/guest_find: properly blocked without valid service_id
+- [x] Report #92: WordPress REST API info disclosure + 272 routes exposed (CVSS 5.3)
+- [x] Report #93: stageline.corporatetools.com missing all security headers (CVSS 4.3)
+- [x] Report #94: Unauthenticated feedback endpoint, no rate limiting, company_id injection (CVSS 5.3+)
+- [x] CORS confirmed on two.onlineaccount.net (extends existing CORS finding)
+- [x] matomo.corporatetools.com enumerated — low attack surface
+- [x] industry-insights-api.corporatetools.com enumerated — auth-gated, no CORS
+- [x] Tokenizer SDK analyzed — no hardcoded secrets, embed forms 401
+- [x] KC OTP confirmed permanently blocked (mailinator MX rejection — permanent constraint)
+- [x] AnyCable: v2-chat unauthenticated connect (HTTP/1.1), comms-livechat auth-required
+- [x] guest_find_many, cancel_services_and_filings_guest, notify_guest_payment — all require auth/token
