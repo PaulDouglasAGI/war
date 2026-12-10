@@ -1,5 +1,5 @@
 # Corporate Tools Bug Bounty — Engagement Briefing
-**Last updated:** 2026-12-09  
+**Last updated:** 2026-12-10  
 **Status:** ACTIVE — 7-day autonomous engagement  
 **Branch:** `claude/automate-bug-bounty-rTD2Z`
 
@@ -73,15 +73,27 @@ curl -s --cacert /root/.ccr/ca-bundle.crt \
 | Service | URL | Notes |
 |---------|-----|-------|
 | NWRA Customer API | onlineaccount.net | Main API — HS256 tokens |
-| NWRA KC (Customer) | id.northwestregisteredagent.com | Realm: northwestregisteredagent.com |
+| ONA Instance (CT brand) | accounts.onlineaccount.net | NEW: discovered via JS cancel-compliance redirect; CORS wildcard (Report 76) |
+| ONA Instance (NWRA brand) | accounts.northwestregisteredagent.com | NEW: same CORS wildcard as www.onlineaccount.net |
+| QuickPay (CT) | quickpay.corporatetools.com | NEW: Keycloak bypass subdomain, CORS wildcard (Report 75) |
+| QuickPay (ONA) | quickpay.onlineaccount.net | NEW: same as above |
+| QuickPay (NWRA) | quickpay.northwestregisteredagent.com | NEW: same as above |
+| NWRA KC (Customer) | id.northwestregisteredagent.com | Realm: northwestregisteredagent.com; claudeai scope |
 | CT KC (Employee) | id.corporatetools.com | Realm: corptools — 47 scopes exposed |
 | CT SSO | sso.corporatetools.com | Employee realm |
 | NWRA MCP | mcp.northwestregisteredagent.com | POST / — 123+ tools, auth optional |
 | CT MCP | chat-agent.corporatetools.com/api/v1/agents/public/mcp | tools/list may need auth now |
 | CT Builder API | builder-api.corporatetools.com | Accepts NWRA customer tokens (Finding #4) |
 | CT Legal API | legal-api.corporatetools.com | Needs interslice session auth |
-| CT Frontend | ct-frontend.corporatetools.com | Build 2.56.99 |
-| CT Frontend Bundle | ct-frontend.corporatetools.com/builds/2.56.99/4bf5c5ed.../assets/main-G_Fr0-9u.js | 3.8MB, downloaded to scratchpad |
+| CT IAM | iam.corporatetools.com | iam-rails; /api/v1/users, /api/v1/roles → 401; no CORS wildcard |
+| CT IAM v2 | iam.corporatetools.com | /api/v2/users, /api/v2/accounts → 401 |
+| CT Stageline API | stageline-api.corporatetools.com | /health 200; /api/v1/analytics → 401; all else 404 |
+| CT v2-chat | v2-chat.corporatetools.com | Rails, ActionCable at /cable; CORS substring bypass (Report 74) |
+| CT Comms Livechat | comms-livechat.corporatetools.com | ActionCable at /cable → 400 |
+| CT API (Backend) | api.corporatetools.com | /graphql → 401; /store_session → 401; CORS reflects *.onlineaccount.net |
+| NWRA WordPress | northwestregisteredagent.com | WP with 13+ custom plugins; REST API enumeration (Report 73) |
+| CT Frontend | ct-frontend.corporatetools.com | Build 2.56.109 (index-mZQd5A4c.js, 65KB entry); 2.56.99 also active |
+| CT Frontend Bundle | ct-frontend.corporatetools.com/builds/2.56.99/4bf5c5ed.../assets/main-G_Fr0-9u.js | 3.8MB, in scratchpad as ct_entry.js |
 
 ---
 
