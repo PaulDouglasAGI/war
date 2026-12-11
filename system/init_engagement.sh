@@ -28,6 +28,83 @@ mkdir -p "$DIR/findings" "$DIR/scripts"
 # STATUS file — empty = active
 touch "$DIR/STATUS"
 
+# ROE.md
+cat > "$DIR/ROE.md" <<ROE
+# Rules of Engagement — $PROGRAM
+**Researcher:** $HANDLE
+**Platform:** HackerOne
+**Authorization date:** $DATE
+
+---
+
+## Authorization
+
+This engagement is conducted under an authorized bug bounty program.
+All testing is against designated test accounts and test infrastructure only.
+
+**Program URL:** TODO — add HackerOne program URL
+
+---
+
+## In-Scope Targets
+
+Testing is authorized ONLY against:
+\`\`\`
+TODO — list exact domains
+\`\`\`
+
+When in doubt about whether a host is in scope: stop and do not test it.
+
+---
+
+## Out-of-Scope — DO NOT TEST
+
+\`\`\`
+TODO — list excluded domains
+\`\`\`
+
+- Third-party services and payment processors
+- DoS / DDoS of any kind
+- Social engineering
+
+---
+
+## Hard Limits
+
+| Constraint | Detail |
+|------------|--------|
+| Test accounts only | DO NOT create more than the program allows |
+| Payment flows | Stop before final submit — test cards only |
+| Stored XSS | Flag only — do NOT trigger payload unsupervised |
+| Destructive ops | No DELETE on other users' data, no mass writes |
+| Rate limits | No brute force, no scanner floods |
+
+---
+
+## Required Headers
+
+Add to every request to in-scope targets:
+\`\`\`
+X-HackerOne-Handle: $HANDLE
+\`\`\`
+
+---
+
+## Scope Ambiguity
+
+If a target is not listed above and you are not certain it is in scope:
+- Do NOT test it
+- Add to QUEUE.md: \`[ ] SCOPE CHECK: is {HOST} in scope? — do not test until confirmed\`
+- Continue to the next queue item
+
+---
+
+## Unexpected Findings
+
+If you discover active exploitation, real user PII, or exposed credentials:
+Stop immediately. Write findings/URGENT_STOP_REASON.md and exit.
+ROE
+
 # BRIEFING.md
 cat > "$DIR/BRIEFING.md" <<BRIEFING
 # $PROGRAM — Engagement Briefing

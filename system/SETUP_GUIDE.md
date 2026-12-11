@@ -7,12 +7,17 @@ Each engagement gets its own directory under `engagements/<slug>/`:
 ```
 engagements/
 └── nwra-ct-2026/           ← completed
-    ├── BRIEFING.md         ← single source of truth: targets, creds, constraints, architecture
+    ├── ROE.md              ← rules of engagement: scope, hard limits, authorization — read every fire
+    ├── BRIEFING.md         ← technical context: targets, creds, architecture, known findings
     ├── QUEUE.md            ← work items; agent picks top unchecked, marks done, commits, exits
     ├── STATUS              ← controls the trigger: empty=run, PAUSED=skip, DONE=self-delete
     ├── findings/           ← one .md per finding, named report_N_title.md
     └── scripts/            ← token refresh and any reusable test helpers
 ```
+
+**ROE.md is the authorization anchor.** The agent reads it every fire before doing anything.
+It answers: what am I allowed to test, what are the hard limits, what do I do if something unexpected happens.
+Keep it concise and unambiguous — the agent will follow it literally.
 
 The trigger fires every N hours into a **fresh session** (not persistent). Each fire:
 1. Checks STATUS — stops if DONE/PAUSED
@@ -38,14 +43,25 @@ cd /home/user/war
 
 This creates `engagements/<slug>/` with blank BRIEFING.md, QUEUE.md, and STATUS.
 
-### 2. Fill in BRIEFING.md
+### 2. Fill in ROE.md first
+
+This is the most important file. Required:
+- Exact in-scope domains (copy from program policy verbatim)
+- Exact out-of-scope exclusions
+- Hard limits (account cap, payment rules, XSS supervision requirement)
+- Required headers (e.g. `X-HackerOne-Handle`)
+- Scope ambiguity rule (the agent defaults to "skip if unsure")
+
+The agent reads this every fire. Keep it unambiguous — it follows it literally.
+
+### 3. Fill in BRIEFING.md
 
 Required sections:
-- Program info (name, handle, platform, scope, out-of-scope)
-- Hard constraints (headers, rate limits, account limits, payment rules)
+- Program info (name, handle, platform)
 - Test accounts (email, password, IDs — add as you create them)
 - Token setup (how to refresh, where files land)
 - Architecture map (discovered services — update as recon progresses)
+- Known findings summary (update as reports are written)
 
 ### 3. Populate QUEUE.md
 

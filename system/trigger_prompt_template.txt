@@ -18,11 +18,19 @@ Read /home/user/war/engagements/{SLUG}/STATUS
 - If file is empty or missing: continue to STEP 1.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-STEP 1 — READ BRIEFING
+STEP 1 — READ ROE AND BRIEFING
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Read /home/user/war/engagements/{SLUG}/BRIEFING.md completely.
-This contains all targets, credentials, constraints, and architecture context.
-Follow every constraint listed in it. No exceptions.
+Read BOTH of these files completely before doing anything else:
+
+1. /home/user/war/engagements/{SLUG}/ROE.md
+   This defines what you are authorized to test, hard limits, and what to do
+   if you encounter something unexpected. These rules govern every action you take.
+
+2. /home/user/war/engagements/{SLUG}/BRIEFING.md
+   This contains targets, credentials, architecture context, and known findings.
+
+If a queue item conflicts with the ROE, skip it and add a note in QUEUE.md.
+When in doubt whether a target is in scope: skip it, do not test it.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 STEP 2 — PICK ONE QUEUE ITEM
