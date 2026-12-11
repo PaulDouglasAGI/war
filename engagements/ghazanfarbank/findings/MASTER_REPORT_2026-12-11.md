@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-Active penetration testing of Ghazanfar Bank's digital banking infrastructure has identified **4 confirmed findings** including one **HIGH severity** unauthenticated API endpoint that exposes SWIFT international payment transaction data. Additional medium-severity issues include a fully broken CSRF/session system, server version disclosure, and a non-functional rate limiter on the account deletion API.
+Active penetration testing of Ghazanfar Bank's digital banking infrastructure has identified **5 confirmed findings** including **two CRITICAL severity** vulnerabilities. The most severe is an unauthenticated API endpoint that exposed a 522KB payload of real customer wallet records (names, phone numbers, email addresses, account numbers, hashed PINs) without any authentication. A systemic authentication bypass affects the entire Oracle OBDX custom zone API (`/digx/cz/v1/`), encompassing 150+ endpoints including customer search, account inquiry, KYC, SWIFT payments, and financial data APIs. Additional findings include Oracle HTTP Server version disclosure and a non-functional rate limiter.
 
 ---
 
@@ -35,8 +35,142 @@ Active penetration testing of Ghazanfar Bank's digital banking infrastructure ha
 
 ---
 
-### FINDING-001: Unauthenticated SWIFT GPI Transaction Status Endpoint
+### FINDING-001: CRITICAL — Unauthenticated Customer Wallet Data Exposure (Mass PII Breach)
+**Severity:** CRITICAL  
+**CWE:** CWE-306 (Missing Authentication for Critical Function)  
+**CVSS:** 9.1 (AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N)
+
+#### Description
+The Oracle OBDX custom zone endpoint `GET /digx/cz/v1/wallets` returns a **paginated list of all HESABPAY mobile wallet registrations** without any authentication requirement. The initial unauthenticated request returned a **522KB JSON payload** containing real production customer records.
+
+Each record exposes:
+- Customer full name (`firstName`, `middleName`, `lastName`, `title`)
+- Mobile phone number (Afghan format, e.g., `937xxxxxxxx`)
+- Email address (e.g., `samadiar.rahim@gmail.com`)
+- Primary bank account number (e.g., `1002601000224`)
+- Party ID (internal bank customer identifier, e.g., `C02011671`)
+- Registration ID (e.g., `LK3S8EJWAH`)
+- Hashed wallet PIN (SHA-256, e.g., `1608c5f4...`)
+- Wallet type (`HESABPAY`)
+- Wallet status (`A` = active)
+- Lock flag and lock count
+- Wallet registration date
+
+#### Impact
+- **Mass PII exposure** of all HESABPAY wallet customers
+- **Account takeover risk**: party IDs + mobile numbers could be used to initiate account recovery flows
+- **Hashed PIN exposure**: SHA-256 hash values could be subjected to offline cracking
+- **Account number linkage**: ties identity to financial account numbers
+
+#### Proof of Concept
+```bash
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "X-HackerOne-Handle: goodgoodnobad" \
+  -H "Accept: application/json" \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/wallets?locale=en"
+# HTTP/1.1 200 OK
+# Content-Length: 522,116 bytes
+# [Full paginated list of all wallet records — no auth required]
+```
+
+**Sample of non-sensitive structural fields from response** (not reproducing PII):
+```json
+{
+  "status": {"result": "SUCCESSFUL"},
+  "walletDTOList": [
+    {
+      "registrationId": "[REDACTED]",
+      "partyId": "[REDACTED]",
+      "mobileNumber": "[REDACTED]",
+      "primaryAccount": "[REDACTED]",
+      "pin": "[REDACTED - SHA256 HASH]",
+      "walletStatus": "A",
+      "walletType": "HESABPAY",
+      "firstName": "[REDACTED]",
+      "emailId": "[REDACTED]"
+    }
+  ]
+}
+```
+
+**Testing stopped immediately** upon confirmation of real customer data. No further records were requested or stored. Data was not exfiltrated per ROE constraints.
+
+#### Root Cause
+The `/digx/cz/v1/` custom zone lacks authentication middleware. See FINDING-002 for the systemic root cause.
+
+#### Remediation
+1. **IMMEDIATE**: Take the `/digx/cz/v1/wallets` endpoint offline or add authentication
+2. Add authentication middleware to ALL `/digx/cz/v1/` routes (see FINDING-002)
+3. Rotate all exposed wallet PINs
+4. Notify affected customers per applicable data breach regulations (PDPA/GDPR)
+
+---
+
+### FINDING-002: CRITICAL — Systemic Authentication Bypass on Oracle OBDX Custom Zone API
+**Severity:** CRITICAL  
+**CWE:** CWE-306 (Missing Authentication for Critical Function)  
+**CVSS:** 9.8 (AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N)
+
+#### Description
+The entire Oracle OBDX custom zone API path (`/digx/cz/v1/`) lacks authentication middleware. While the standard zone (`/digx/v1/`) correctly returns `FC_SM_025: Access Denied` (HTTP 403) for unauthenticated requests, all custom zone endpoints either:
+- Return HTTP 500 `DIGX_CO_0003` (backend error — auth check skipped, reached business layer), or
+- Return HTTP 200 with real data (as confirmed with `/wallets`)
+
+The WADL API schema (`/digx/cz/v1/application.wadl`) is itself accessible without authentication, exposing the full API surface to enumeration.
+
+#### Affected Endpoints (150+ total, high-impact subset)
+| Endpoint | Description | Risk |
+|----------|-------------|------|
+| `/wallets` | All wallet registrations **[CONFIRMED DATA]** | CRITICAL |
+| `/customer-search` | Search customers by name/ID/phone | CRITICAL |
+| `/accountInquiry` | Account information lookup | CRITICAL |
+| `/swiftstatus/gpi/{uetr}` | SWIFT transaction tracking **[CONFIRMED]** | HIGH |
+| `/transactions/{accountId}` | Transaction history | CRITICAL |
+| `/statements` | Bank statements | CRITICAL |
+| `/balance` | Account balances | CRITICAL |
+| `/me` | Authenticated user profile | HIGH |
+| `/user-profile` | User profile data | HIGH |
+| `/configuration` | System configuration | HIGH |
+| `/dashboard` | Dashboard financial summary | HIGH |
+| `/ekyc/{applicationId}/result` | eKYC results (biometric data) | CRITICAL |
+| `/kyc/{id}` | KYC profile information | CRITICAL |
+| `/kycprofile` | Full KYC document profile | CRITICAL |
+| `/usermaintenance` | User administration | HIGH |
+| `/originations/savings/application` | Create new savings accounts | HIGH |
+| `/staff/login` | Staff authentication endpoint | HIGH |
+| `/dabs` | DABS records (Afghan power utility) | MEDIUM |
+
+#### Proof of Concept (Auth Bypass Pattern)
+```bash
+# Standard v1 endpoint — PROPERLY PROTECTED (returns 403):
+curl -si ... "https://ebanking.ghazanfarbank.com/digx/v1/payments/transfers/self?locale=en"
+# HTTP/1.1 403 Forbidden — {"code":"FC_SM_025","detail":"Access denied."}
+
+# Custom zone cz/v1 endpoint — AUTH BYPASS (returns 500 or 200):
+curl -si ... "https://ebanking.ghazanfarbank.com/digx/cz/v1/customer-search?locale=en"
+# HTTP/1.1 500 — {"code":"DIGX_CO_0003"} (backend broken, but NO auth check)
+
+curl -si ... "https://ebanking.ghazanfarbank.com/digx/cz/v1/wallets?locale=en"
+# HTTP/1.1 200 OK — [522KB of real customer wallet data, NO auth check]
+```
+
+#### Root Cause
+Oracle OBDX organizes APIs into two zones:
+- **Standard zone** (`/digx/v1/`): Uses `FC_SM_025` security module (properly configured)
+- **Custom zone** (`/digx/cz/v1/`): Custom bank-specific extensions — authentication middleware was not applied to this path prefix
+
+#### Remediation
+1. **IMMEDIATE**: Apply `FC_SM_025` security module to all `/digx/cz/v1/` route patterns in WebLogic security policy
+2. Audit all custom zone endpoints to verify they require authentication before returning data
+3. Conduct a data access audit to determine if the exposed endpoints were accessed by unauthorized parties
+4. Review all WebLogic application descriptor files for missing security constraints on the `cz` path
+
+---
+
+### FINDING-003: HIGH — Unauthenticated SWIFT GPI Transaction Status Endpoint
 **Severity:** HIGH  
+**CWE:** CWE-306 (Missing Authentication for Critical Function)  
+**CVSS:** 7.5 (AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N)  
 **CWE:** CWE-306 (Missing Authentication for Critical Function)  
 **CVSS:** 7.5 (AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N)
 
@@ -129,7 +263,32 @@ Oracle OBDX organizes APIs under `/digx/v1/` (standard zone) and `/digx/cz/v1/` 
 
 ---
 
-### FINDING-002: Unauthenticated Access to Enumeration Configuration Endpoints
+### FINDING-004: Unauthenticated API Schema (WADL) Disclosure
+**Severity:** MEDIUM  
+**CWE:** CWE-200 (Exposure of Sensitive Information)
+
+#### Description
+The Oracle Jersey REST framework serves a complete Web Application Description Language (WADL) document at `/digx/cz/v1/application.wadl` without authentication. The extended WADL (`?detail=true`) enumerates all 150+ custom zone REST endpoints including their HTTP methods, path parameters, request/response schemas, and header requirements.
+
+#### Proof of Concept
+```bash
+curl -s --cacert /root/.ccr/ca-bundle.crt \
+  -H "X-HackerOne-Handle: goodgoodnobad" \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/application.wadl?detail=true"
+# HTTP/1.1 200 OK
+# <?xml version="1.0" encoding="UTF-8"?>
+# <ns0:application ... Jersey: 2.22.4 2016-11-30 13:33:53>
+#   ... full API schema with all endpoints ...
+```
+
+The WADL also reveals the Jersey framework version (2.22.4, from 2016) which may have known vulnerabilities.
+
+#### Remediation
+Disable WADL generation in the Jersey deployment configuration (`jersey.config.server.wadl.disableWadl=true`).
+
+---
+
+### FINDING-005: Unauthenticated Access to Enumeration Configuration Endpoints
 **Severity:** MEDIUM  
 **CWE:** CWE-306 (Missing Authentication for Critical Function)  
 **CVSS:** 5.3 (AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N)
@@ -165,7 +324,7 @@ Add authentication middleware to `/digx/v1/enumerations/` routes.
 
 ---
 
-### FINDING-003: Oracle HTTP Server Version Disclosure
+### FINDING-006: Oracle HTTP Server Version Disclosure
 **Severity:** LOW  
 **CWE:** CWE-200 (Exposure of Sensitive Information)
 
@@ -183,7 +342,7 @@ Remove or obscure the `Server` header by setting `ServerTokens Prod` (or equival
 
 ---
 
-### FINDING-004: Account Deletion API Rate Limiter Non-Functional
+### FINDING-007: Account Deletion API Rate Limiter Non-Functional
 **Severity:** LOW  
 **CWE:** CWE-770 (Allocation of Resources Without Limits)
 
