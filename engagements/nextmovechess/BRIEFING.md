@@ -50,15 +50,28 @@ TBD — populate after initial recon reveals auth mechanism.
 
 ## Architecture Map
 
-Populate during recon. Initial known surface:
-
 | Service | URL | Auth | Notes |
 |---------|-----|------|-------|
-| Main site | nextmovechesss.com | ? | Starting point |
+| Main site | nextmovechesss.com | None | Astro v7.3.5 SSG, Cloudflare CDN |
+| Stockfish WASM | nextmovechesss.com/stockfish.wasm.js | None | Client-side chess engine |
+| Stockfish ASM.js fallback | nextmovechesss.com/stockfish/stockfish-19-asm.js | None | Client-side fallback |
+| Engine API (not deployed) | nextmovechesss.com/api/engine | None (expected) | POST {fen,depth,limit,includeWorst} — 404 |
 
-**Subdomains discovered:** (populate during recon)
+**Subdomains discovered:** (run crt.sh enum — next queue item)
 
-**Key endpoints confirmed:** (populate during recon)
+**Key endpoints confirmed:**
+- `/` — home
+- `/tool/` — chess engine (React island)
+- `/chess-next-move/` — landing page
+- `/contact/` — email only, no form
+- 15 English pages × 8 locales
+
+**Tech stack:**
+- Framework: Astro v7.3.5
+- UI: React (islands)
+- Chess: chess.js + Stockfish WASM
+- CDN: Cloudflare
+- Analytics: GA4 G-SLL01KZXSM
 
 ---
 

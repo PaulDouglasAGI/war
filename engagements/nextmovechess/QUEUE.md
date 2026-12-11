@@ -5,7 +5,7 @@
 
 ## Phase 1 — Recon
 
-[ ] Fingerprint nextmovechesss.com: tech stack, server headers, frameworks, CMS detection
+[x] Fingerprint nextmovechesss.com: tech stack, server headers, frameworks, CMS detection — Astro v7.3.5 static site, Cloudflare CDN, React islands, client-side Stockfish WASM, no auth. CSP unsafe-inline+eval (Medium). /api/engine endpoint referenced in JS but 404. Report: 01_fingerprint_tech_stack.md
 [ ] Enumerate subdomains via certificate transparency: curl crt.sh for *.nextmovechesss.com
 [ ] Check HTTP security headers on main domain (CSP, HSTS, X-Frame-Options, CORS)
 [ ] Pull robots.txt, sitemap.xml, .well-known/ on nextmovechesss.com
