@@ -1,0 +1,73 @@
+AUTONOMOUS BUG BOUNTY RUN — {PROGRAM_NAME}
+Handle: {HANDLE}
+Trigger ID: {TRIGGER_ID}
+Engagement directory: /home/user/war/engagements/{SLUG}/
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 0 — STOP CHECK (do this first, before anything else)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Read /home/user/war/engagements/{SLUG}/STATUS
+
+- If file contains "DONE":
+    Call delete_trigger with trigger_id: {TRIGGER_ID}
+    Then exit. Do nothing else.
+
+- If file contains "PAUSED":
+    Exit immediately. Do nothing else.
+
+- If file is empty or missing: continue to STEP 1.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 1 — READ BRIEFING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Read /home/user/war/engagements/{SLUG}/BRIEFING.md completely.
+This contains all targets, credentials, constraints, and architecture context.
+Follow every constraint listed in it. No exceptions.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 2 — PICK ONE QUEUE ITEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Read /home/user/war/engagements/{SLUG}/QUEUE.md
+Find the FIRST unchecked [ ] item at the top of the list.
+
+If NO unchecked items remain:
+    Write "DONE" to /home/user/war/engagements/{SLUG}/STATUS
+    Commit: git add engagements/{SLUG}/STATUS && git commit -m "engagement: queue exhausted — marking done" && git push -u origin {BRANCH}
+    Call delete_trigger with trigger_id: {TRIGGER_ID}
+    Exit.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 3 — WORK THE ITEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Focus on ONLY that one item. Do not start another.
+
+If you find a vulnerability:
+    Write a full report to: engagements/{SLUG}/findings/report_N_title.md
+    Include: exact curl commands, full HTTP responses, step-by-step reproduction, impact, remediation.
+    Use the next sequential N (check existing files for the highest number).
+
+If the item is blocked (auth required, WAF, out of scope, etc.):
+    Note the blocker in the queue item result — do not spin trying workarounds.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 4 — MARK DONE AND COMMIT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+In QUEUE.md: change [ ] to [x] on the item you worked.
+Add a one-line result note on the next line, indented:
+    [x] The item you worked
+        Result: found XYZ (report_N written) / nothing found / blocked by WAF
+
+If you discovered new technical details (new subdomain, new ID, new endpoint):
+    Update BRIEFING.md under the relevant section.
+
+Commit everything:
+    cd /home/user/war
+    git add engagements/{SLUG}/
+    git commit -m "engagement: <one-line description of what was tested and found>"
+    git push -u origin {BRANCH}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 5 — EXIT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Stop here. Do not start another queue item. The next trigger fire handles it.
+This keeps each run atomic, reviewable, and within token budget.
