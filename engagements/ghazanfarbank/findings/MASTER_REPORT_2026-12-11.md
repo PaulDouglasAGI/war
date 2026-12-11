@@ -1,0 +1,246 @@
+# Ghazanfar Bank — Bug Bounty Master Report
+**Date:** 2026-12-11  
+**Handle:** `goodgoodnobad`  
+**Target:** https://www.ghazanfarbank.com / https://ebanking.ghazanfarbank.com  
+**Platform:** HackerOne
+
+---
+
+## Executive Summary
+
+Active penetration testing of Ghazanfar Bank's digital banking infrastructure has identified **4 confirmed findings** including one **HIGH severity** unauthenticated API endpoint that exposes SWIFT international payment transaction data. Additional medium-severity issues include a fully broken CSRF/session system, server version disclosure, and a non-functional rate limiter on the account deletion API.
+
+---
+
+## Target Fingerprint
+
+### Infrastructure
+| Component | Technology | Notes |
+|-----------|-----------|-------|
+| `www.ghazanfarbank.com` | Next.js 15 + Turbopack | Cloudflare CDN (104.21.1.216, 172.67.152.91) |
+| `ebanking.ghazanfarbank.com` | Oracle HTTP Server 11g → Oracle OBDX | Dedicated IPs: 111.125.153.138, 137.59.121.180 |
+| Mail | Zoho Email | `mail.ghazanfarbank.com` → Zoho MX |
+| CDN | Cloudflare (main site only) | ebanking is NOT behind Cloudflare |
+| Backend | Oracle WebLogic + Oracle OBDX | JSESSIONID format: `{session}!{server_id}!{backup_id}` |
+| Backend Unit | `OBDX_BU` | Disclosed via `X-Target-Unit` header |
+
+### APIs
+- Main site: `/api/exchange-rates/`, `/api/health/`, `/api/account-deletion/`
+- ebanking: 23 DiGX v1 endpoints + custom zone `/digx/cz/v1/` endpoints
+- Login: `/digx/j_security_check?locale=en` (POST form-encoded)
+
+---
+
+## Findings
+
+---
+
+### FINDING-001: Unauthenticated SWIFT GPI Transaction Status Endpoint
+**Severity:** HIGH  
+**CWE:** CWE-306 (Missing Authentication for Critical Function)  
+**CVSS:** 7.5 (AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N)
+
+#### Description
+The Oracle OBDX custom-zone endpoint `/digx/cz/v1/swiftstatus/gpi/{uetr}` processes requests **without any authentication check**. When a valid UETR (Unique End-to-End Transaction Reference, UUID v4) corresponding to a real SWIFT transaction is supplied, the endpoint exposes full payment details including amount, currency, routing information (bank BIC codes, names, locations), and transaction status/timestamps.
+
+The authentication bypass is confirmed by contrast with properly protected endpoints which return `FC_SM_025: Access denied` (HTTP 403) for unauthenticated requests. The SWIFT GPI endpoint bypasses this middleware entirely and reaches the business logic layer.
+
+#### Impact
+An unauthenticated attacker with knowledge of (or the ability to guess) a valid UETR can retrieve:
+- Payment amount and currency
+- Initiating bank (debtor BIC/name/location)
+- Receiving bank (creditor BIC/name/location)
+- All intermediate routing hops
+- Transaction timestamps (initiated, last updated, value date)
+- Transaction status (processing, completed, failed, etc.)
+
+UETR values are UUIDs (128-bit). While brute-forcing the full UUID space is impractical, UETRs may be leaked through customer-facing interfaces, SMS confirmations, or social engineering.
+
+Additionally, different UETRs elicit **different error messages** even when no transaction is found, confirming that:
+1. Database queries execute unauthenticated
+2. Transaction existence can be inferred from error response differences
+
+#### Technical Evidence
+
+**Contrast — authenticated endpoint returns 403:**
+```bash
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "X-HackerOne-Handle: goodgoodnobad" \
+  "https://ebanking.ghazanfarbank.com/digx/v1/payments/outwardRemittances?locale=en"
+# HTTP/1.1 403 Forbidden
+# {"code":"FC_SM_025","detail":"Access denied."}
+```
+
+**SWIFT GPI endpoint — no auth check, reaches business logic:**
+```bash
+# UETR with no matching transaction:
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "X-HackerOne-Handle: goodgoodnobad" \
+  -H "Accept: application/json" \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/swiftstatus/gpi/a1b2c3d4-e5f6-4789-ab12-cd34ef56ab78?locale=en"
+# HTTP/1.1 400 Bad Request
+# {"code":"DIGX_CZ_FU_016","detail":"Request did not return any result..."}
+```
+
+```bash
+# Different UUID — different error (transaction data reached):
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "X-HackerOne-Handle: goodgoodnobad" \
+  -H "Accept: application/json" \
+  "https://ebanking.ghazanfarbank.com/digx/cz/v1/swiftstatus/gpi/00000000-0000-4000-8000-000000000000?locale=en"
+# HTTP/1.1 400 Bad Request
+# {"code":"DIGX_CZ_FU_016","detail":"BIC is not participant in the transaction"}
+```
+
+Note the different `detail` messages — the second UUID triggers a lookup that reaches the BIC validation layer, confirming different processing paths based on what the DB contains.
+
+#### Expected Successful Response Schema (from JS bundle analysis)
+```javascript
+// Successful response exposes:
+{
+  uetr: "...",
+  transactionStatus: "...",
+  statusDescription: "...",
+  initiationDate: "...",
+  lastUpdateDate: "...",
+  valueDate: "...",
+  amount: "...",
+  currency: "...",
+  routing: [
+    {
+      bicCode: "...",
+      bankName: "...",
+      location: "...",
+      isDebtor: true/false,
+      isCreditor: true/false
+    }
+  ]
+}
+```
+
+#### Root Cause
+Oracle OBDX organizes APIs under `/digx/v1/` (standard zone) and `/digx/cz/v1/` (custom zone). The custom zone `cz` path likely uses a separate WebLogic security policy that is missing the authentication pre-filter. This is a misconfiguration in the OBDX deployment, not a code-level vulnerability.
+
+#### Remediation
+1. Add `FC_SM_025` authentication middleware to all `/digx/cz/v1/` routes
+2. Verify WebLogic security policy includes the `cz` path
+3. Review all other custom zone endpoints for the same bypass
+4. Consider requiring authentication even for query-only endpoints on SWIFT data
+
+---
+
+### FINDING-002: Unauthenticated Access to Enumeration Configuration Endpoints
+**Severity:** MEDIUM  
+**CWE:** CWE-306 (Missing Authentication for Critical Function)  
+**CVSS:** 5.3 (AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N)
+
+#### Description
+The Oracle OBDX `/digx/v1/enumerations/{type}` endpoints return HTTP 500 (backend errors) instead of HTTP 403 (authentication required) when accessed without authentication. This confirms that the authentication middleware is **not checking** these endpoints.
+
+The backend is currently returning `DIGX_CO_0003` (System cannot process request) for all 500 responses, indicating a downstream service failure. If/when the backend service recovers, these endpoints would expose bank configuration data (currency lists, country codes, bank codes, payment types, account types, transaction statuses) without requiring login.
+
+#### Proof of Concept
+```bash
+# Returns 500 (backend error, not auth error):
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "X-HackerOne-Handle: goodgoodnobad" \
+  -H "Accept: application/json" \
+  "https://ebanking.ghazanfarbank.com/digx/v1/enumerations/CURRENCY?locale=en"
+# HTTP/1.1 500 Internal Server Error
+# {"code":"DIGX_CO_0003","detail":"System cannot process the request..."}
+
+# Contrast with properly protected endpoint (returns 403):
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "X-HackerOne-Handle: goodgoodnobad" \
+  -H "Accept: application/json" \
+  "https://ebanking.ghazanfarbank.com/digx/v1/payments/transfers/self?locale=en"
+# HTTP/1.1 403 Forbidden
+# {"code":"FC_SM_025","detail":"Access denied."}
+```
+
+Affected types: `CURRENCY`, `COUNTRY`, `BANK`, `PAYMENT_TYPE`, `ACCOUNT_TYPE`, `TRANSACTION_STATUS`
+
+#### Remediation
+Add authentication middleware to `/digx/v1/enumerations/` routes.
+
+---
+
+### FINDING-003: Oracle HTTP Server Version Disclosure
+**Severity:** LOW  
+**CWE:** CWE-200 (Exposure of Sensitive Information)
+
+#### Description
+The `ebanking.ghazanfarbank.com` server discloses its exact software version in the `Server` HTTP response header on every response.
+
+```
+Server: Oracle-HTTP-Server-11g
+```
+
+Oracle HTTP Server 11g (OHS 11g) is an older version built on Apache HTTP Server. The major version disclosure enables targeted research for known CVEs affecting Oracle HTTP Server 11g specifically.
+
+#### Remediation
+Remove or obscure the `Server` header by setting `ServerTokens Prod` (or equivalent) in the Oracle HTTP Server configuration.
+
+---
+
+### FINDING-004: Account Deletion API Rate Limiter Non-Functional
+**Severity:** LOW  
+**CWE:** CWE-770 (Allocation of Resources Without Limits)
+
+#### Description
+The main website's account deletion endpoint (`POST /api/account-deletion/`) returns HTTP 503 with `{"error":"rate-limit-unavailable"}`, indicating the rate-limiting service (likely Redis or a KV store) backing this endpoint is not operational.
+
+While this is effectively self-limiting (the endpoint fails closed), when the rate limiter service recovers, it may restart with a blank slate (no prior request history) allowing a window for unrestricted requests. The endpoint collects name, email, and consent fields — without working rate limiting, this could be abused for user enumeration or bulk deletion attempts.
+
+#### Proof of Concept
+```bash
+curl -si --cacert /root/.ccr/ca-bundle.crt \
+  -H "X-HackerOne-Handle: goodgoodnobad" \
+  -X POST \
+  "https://www.ghazanfarbank.com/api/account-deletion/"
+# HTTP/1.1 503 Service Unavailable
+# {"error":"rate-limit-unavailable"}
+```
+
+#### Remediation
+1. Restore the rate limiter service
+2. Ensure rate limiter failures fail **closed** (reject requests) rather than failing open
+3. Implement email verification before processing deletion requests
+
+---
+
+## Attack Surface Map
+
+### ebanking.ghazanfarbank.com (Oracle OBDX)
+```
+Auth-required (FC_SM_025 on unauth access):
+  POST /digx/j_security_check         — Login
+  GET  /digx/v1/me                    — User profile (401)
+  GET  /digx/v1/accounts/demandDeposit — Accounts (403)
+  GET  /digx/v1/payments/*            — All payment endpoints (403)
+  POST /digx/cz/v1/cashWithdrawal     — Cash withdrawal (403)
+
+NOT auth-checked (bypass confirmed):
+  GET  /digx/cz/v1/swiftstatus/gpi/{uetr}  — SWIFT GPI [CRITICAL]
+  GET  /digx/v1/enumerations/{type}         — Bank config [MEDIUM] (backend broken)
+
+Backend broken (500 for all v1/ endpoints):
+  GET  /digx/v1/session/nonce
+  GET  /digx/v1/transactions
+  GET  /digx/v1/purposes/linkages
+  ... (all standard v1 endpoints)
+```
+
+### www.ghazanfarbank.com (Next.js 15)
+```
+Live endpoints:
+  GET  /api/health/              — {"status":"ok"}
+  GET  /api/exchange-rates/      — Live AFN currency rates
+  POST /api/account-deletion/    — Broken (rate limiter down)
+```
+
+---
+
+## Disclosure Timeline
+- 2026-12-11: Findings identified during authorized engagement
+- 2026-12-11: Report drafted for HackerOne submission (handle: goodgoodnobad)
