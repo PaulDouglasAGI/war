@@ -2,14 +2,14 @@
 **Researcher:** PaulPaul
 **Platform:** HackerOne
 **Authorization date:** 2026-12-11
-**Target:** nextmovechess.com
+**Target:** nextmovechesss.com
 
 ---
 
 ## Authorization
 
 This engagement is conducted under an authorized HackerOne bug bounty program.
-All testing is against nextmovechess.com infrastructure only.
+All testing is against nextmovechesss.com infrastructure only.
 No production user data to be exfiltrated beyond minimal proof-of-concept.
 All findings are confidential — do not share with any third party outside this platform.
 
@@ -17,11 +17,11 @@ All findings are confidential — do not share with any third party outside this
 
 ## In-Scope Targets
 
-The program is fully open scope across nextmovechess.com infrastructure:
+The program is fully open scope across nextmovechesss.com infrastructure:
 
 ```
-nextmovechess.com
-*.nextmovechess.com        ← all subdomains
+nextmovechesss.com
+*.nextmovechesss.com        ← all subdomains
 ```
 
 Any host, endpoint, or service operated by Next Move Chess is in scope.

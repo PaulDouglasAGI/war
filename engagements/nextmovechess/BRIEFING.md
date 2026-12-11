@@ -22,7 +22,7 @@
 
 **Program:** Next Move Chess (HackerOne)
 **Handle:** PaulPaul
-**Scope:** Fully open — all of nextmovechess.com and subdomains
+**Scope:** Fully open — all of nextmovechesss.com and subdomains
 **Out-of-scope:** Third-party services, DoS, social engineering
 
 ---
@@ -54,7 +54,7 @@ Populate during recon. Initial known surface:
 
 | Service | URL | Auth | Notes |
 |---------|-----|------|-------|
-| Main site | nextmovechess.com | ? | Starting point |
+| Main site | nextmovechesss.com | ? | Starting point |
 
 **Subdomains discovered:** (populate during recon)
 

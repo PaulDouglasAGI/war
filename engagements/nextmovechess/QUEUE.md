@@ -5,10 +5,10 @@
 
 ## Phase 1 — Recon
 
-[ ] Fingerprint nextmovechess.com: tech stack, server headers, frameworks, CMS detection
-[ ] Enumerate subdomains via certificate transparency: curl crt.sh for *.nextmovechess.com
+[ ] Fingerprint nextmovechesss.com: tech stack, server headers, frameworks, CMS detection
+[ ] Enumerate subdomains via certificate transparency: curl crt.sh for *.nextmovechesss.com
 [ ] Check HTTP security headers on main domain (CSP, HSTS, X-Frame-Options, CORS)
-[ ] Pull robots.txt, sitemap.xml, .well-known/ on nextmovechess.com
+[ ] Pull robots.txt, sitemap.xml, .well-known/ on nextmovechesss.com
 [ ] Check for exposed dev/admin endpoints: /admin, /api, /debug, /metrics, /health, /.env, /.git
 [ ] Enumerate all discovered subdomains: fingerprint each, check for open ports 80/443/8080/8443
 [ ] Pull all JavaScript bundles from main site — extract internal URLs, API keys, hardcoded creds, service names
