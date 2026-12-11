@@ -1,7 +1,7 @@
 # Next Move Chess — Engagement Briefing
 **Last updated:** 2026-12-11
 **Branch:** `claude/nextmovechess-engagement`
-**Trigger ID:** TBD — fill in after trigger creation
+**Trigger ID:** `trig_01Q1pX112FUZeLe5G4KKjTH9`
 
 ---
 
