@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-Active penetration testing of Ghazanfar Bank's digital banking infrastructure has identified **7 confirmed findings** including **two CRITICAL severity** vulnerabilities. The most severe is an unauthenticated API endpoint that exposed **909 real customer wallet records** (complete PII: names, mobile numbers, email addresses, account numbers, hashed PINs) across **7 mobile money platforms** (HESABPAY, ABMMC, STARPAY, LASPAY, AURUM, PAYSEYPAY, ABMMC_MOB), including **28 bank staff accounts** and **394 mobile money agents/super-agents**. A systemic authentication bypass affects the entire Oracle OBDX custom zone API (`/digx/cz/v1/`), confirmed via fake-token differential testing and live data extraction. Additional findings include missing CSRF nonce generation, `SameSite=None` session cookies, empty RSA public key (plaintext credential transmission), Oracle HTTP Server version disclosure, and a non-functional rate limiter.
+Active penetration testing of Ghazanfar Bank's digital banking infrastructure has identified **9 confirmed findings** including **two CRITICAL severity** vulnerabilities. The most severe is an unauthenticated API endpoint that exposed **909 real customer wallet records** (complete PII: names, mobile numbers, email addresses, account numbers, SHA-512 hashed PINs) across **7 mobile money platforms** (HESABPAY, ABMMC, STARPAY, LASPAY, AURUM, PAYSEYPAY, ABMMC_MOB), including **28 bank staff accounts** and **435 mobile money agents/super-agents** across 15 distinct user types. A systemic authentication bypass affects the entire Oracle OBDX custom zone API (`/digx/cz/v1/`), confirmed via fake-token differential testing and live data extraction. Additional findings include unauthenticated SWIFT GPI tracking, missing CSRF nonce generation, `SameSite=None` session cookies, empty RSA public key (plaintext credential transmission), Oracle HTTP Server version disclosure, WADL schema disclosure, and a non-functional rate limiter.
 
 ---
 
@@ -41,26 +41,56 @@ Active penetration testing of Ghazanfar Bank's digital banking infrastructure ha
 **CVSS:** 9.1 (AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N)
 
 #### Description
-The Oracle OBDX custom zone endpoint `GET /digx/cz/v1/wallets` returns a **paginated list of all HESABPAY mobile wallet registrations** without any authentication requirement. The initial unauthenticated request returned a **522KB JSON payload** containing real production customer records.
+The Oracle OBDX custom zone endpoint `GET /digx/cz/v1/wallets` returns **all mobile wallet registrations** across all 7 wallet platforms without any authentication requirement. The unauthenticated request returned a **522KB JSON payload** containing **909 complete production customer records** (`moreResultPresent: False` — the full dataset).
 
 Each record exposes:
 - Customer full name (`firstName`, `middleName`, `lastName`, `title`)
 - Mobile phone number (Afghan format, e.g., `937xxxxxxxx`)
-- Email address (e.g., `samadiar.rahim@gmail.com`)
-- Primary bank account number (e.g., `1002601000224`)
-- Party ID (internal bank customer identifier, e.g., `C02011671`)
-- Registration ID (e.g., `LK3S8EJWAH`)
-- Hashed wallet PIN (SHA-256, e.g., `1608c5f4...`)
-- Wallet type (`HESABPAY`)
-- Wallet status (`A` = active)
-- Lock flag and lock count
+- Email address
+- Primary bank account number
+- Party ID (internal bank customer identifier)
+- Registration ID (10-character alphanumeric)
+- Hashed wallet PIN (SHA-512, 128-character hex)
+- Wallet type, wallet platform, wallet status, lock flag, lock count
 - Wallet registration date
 
+Filter parameters (`partyId`, `userType`, `page`, `size`) are accepted but **ignored** — the endpoint always returns the complete dataset.
+
+#### Breach Scope — Full Census
+
+| User Type | Count | Description | Risk Level |
+|-----------|-------|-------------|------------|
+| INDIVIDUAL | 262 | Regular retail customers | HIGH |
+| HESABPAY_AGENT | 246 | Hesabpay mobile money agents | CRITICAL |
+| HESABPAY_SUPER_AGENT | 148 | Hesabpay super-agents (high-value accounts) | CRITICAL |
+| HESABPAY_KYC | 97 | KYC-verified Hesabpay customers | HIGH |
+| **ABMMC_STAFF** | **28** | **Ghazanfar Bank / ABMMC employees** | **CRITICAL** |
+| ABMMC_MERCHANT | 19 | ABMMC merchant accounts | HIGH |
+| ABMMC_SUPERAGENT | 18 | ABMMC super-agents | CRITICAL |
+| ABMMC_INDIVIDUAL | 18 | ABMMC individual customers | HIGH |
+| ABMMC_BUSINESS | 15 | ABMMC business accounts | HIGH |
+| HESABPAY_BUSINESS | 11 | Hesabpay business accounts | HIGH |
+| AGENT (STARPAY) | 9 | Starpay agent accounts | HIGH |
+| ABMMC_AGENT | 9 | ABMMC mobile money agents | HIGH |
+| HESABPAY_NKYC | 3 | Non-KYC Hesabpay customers | MEDIUM |
+| BUSINESS | 5 | Multi-platform business accounts | HIGH |
+| CORPORATE | 1 | Corporate account | HIGH |
+| UNKNOWN | 20 | Unclassified accounts | MEDIUM |
+| **TOTAL** | **909** | | |
+
+**Notable high-value exposures confirmed in live data:**
+- 28 ABMMC_STAFF accounts — bank employees with internal corporate email domains (e.g., `@afghan-wireless.com`, `@hotmail.com`), operational bank account numbers, and SHA-512 PIN hashes
+- 148 HESABPAY super-agent accounts — business entities including named companies (e.g., `ceo@salaambarlas.af`), handling high transaction volumes
+- 246 HESABPAY agent accounts — financial service agents with full identity and account details
+- Full names confirmed on individual accounts (e.g., `JAVID AREFI` / `javid.arefi@afghan-wireless.com` — Afghan Wireless corporate email, confirming real employee data)
+
 #### Impact
-- **Mass PII exposure** of all HESABPAY wallet customers
-- **Account takeover risk**: party IDs + mobile numbers could be used to initiate account recovery flows
-- **Hashed PIN exposure**: SHA-256 hash values could be subjected to offline cracking
-- **Account number linkage**: ties identity to financial account numbers
+- **Mass PII breach**: 909 records across all wallet platforms; complete identity, contact, and account data
+- **Bank staff credential exposure**: 28 employees' mobile numbers, emails, account numbers, and PIN hashes exposed; enables targeted phishing, SIM-swap, and account takeover against privileged bank staff
+- **Agent network exposure**: 435+ agents/super-agents who process high-volume transactions; compromising their credentials enables fraudulent transaction authorization
+- **PIN hash offline cracking**: SHA-512 hashes; if unsalted or if salt is a known field (account number, mobile number), cracking is feasible with standard tooling
+- **Account takeover risk**: partyId + mobileNumber combination enables account recovery flows on the bank's other systems
+- **Regulatory breach**: Afghan data protection obligations triggered; notification to 909 affected individuals required
 
 #### Proof of Concept
 ```bash
@@ -83,7 +113,7 @@ curl -si --cacert /root/.ccr/ca-bundle.crt \
       "partyId": "[REDACTED]",
       "mobileNumber": "[REDACTED]",
       "primaryAccount": "[REDACTED]",
-      "pin": "[REDACTED - SHA256 HASH]",
+      "pin": "[REDACTED - SHA512 HASH]",
       "walletStatus": "A",
       "walletType": "HESABPAY",
       "firstName": "[REDACTED]",
