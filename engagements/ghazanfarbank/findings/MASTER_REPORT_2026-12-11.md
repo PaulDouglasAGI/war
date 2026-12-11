@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-Active penetration testing of Ghazanfar Bank's digital banking infrastructure has identified **5 confirmed findings** including **two CRITICAL severity** vulnerabilities. The most severe is an unauthenticated API endpoint that exposed a 522KB payload of real customer wallet records (names, phone numbers, email addresses, account numbers, hashed PINs) without any authentication. A systemic authentication bypass affects the entire Oracle OBDX custom zone API (`/digx/cz/v1/`), encompassing 150+ endpoints including customer search, account inquiry, KYC, SWIFT payments, and financial data APIs. Additional findings include Oracle HTTP Server version disclosure and a non-functional rate limiter.
+Active penetration testing of Ghazanfar Bank's digital banking infrastructure has identified **7 confirmed findings** including **two CRITICAL severity** vulnerabilities. The most severe is an unauthenticated API endpoint that exposed **909 real customer wallet records** (complete PII: names, mobile numbers, email addresses, account numbers, hashed PINs) across **7 mobile money platforms** (HESABPAY, ABMMC, STARPAY, LASPAY, AURUM, PAYSEYPAY, ABMMC_MOB), including **28 bank staff accounts** and **394 mobile money agents/super-agents**. A systemic authentication bypass affects the entire Oracle OBDX custom zone API (`/digx/cz/v1/`), confirmed via fake-token differential testing and live data extraction. Additional findings include missing CSRF nonce generation, `SameSite=None` session cookies, empty RSA public key (plaintext credential transmission), Oracle HTTP Server version disclosure, and a non-functional rate limiter.
 
 ---
 
@@ -458,6 +458,90 @@ Live endpoints:
   GET  /api/exchange-rates/      — Live AFN currency rates
   POST /api/account-deletion/    — Broken (rate limiter down)
 ```
+
+### Wallet Breach — Full Scope
+```
+Total records:  909
+Active:         864 (95%)
+Inactive:        45
+
+By wallet platform:
+  HESABPAY:     727
+  ABMMC_MOB:     95
+  ABMMC:         32
+  STARPAY:       31
+  LASPAY:        15
+  AURUM:          8
+  PAYSEYPAY:      1
+
+By user type (high-value):
+  HESABPAY_AGENT:        246  — mobile money agents (handle cash transactions)
+  HESABPAY_SUPER_AGENT:  148  — super agents (oversight of agent networks)
+  ABMMC_SUPERAGENT:       18  — ABMMC network super agents
+  ABMMC_STAFF:            28  — bank staff accounts [CRITICAL]
+  ABMMC_MERCHANT:         19  — merchants
+  HESABPAY_KYC:           97  — KYC-verified individual customers
+  INDIVIDUAL:            262  — standard individual customers
+  CORPORATE:               1  — corporate account
+```
+
+---
+
+### FINDING-008: MEDIUM — SameSite=None Session Cookie + Missing CSRF Nonce
+**Severity:** MEDIUM  
+**CWE:** CWE-352 (Cross-Site Request Forgery)
+
+#### Description
+The Oracle OBDX `JSESSIONID` session cookie is set with `SameSite=None`, meaning it is transmitted on all cross-site requests. The CSRF nonce system (`GET /digx/v1/session/nonce`) returns 500 and `POST /digx/v1/session/nonce` returns an empty array `[]` rather than a valid nonce token. This combination means authenticated sessions have no CSRF protection.
+
+#### Cookie Evidence
+```
+Set-Cookie: JSESSIONID=xfRnP52k...!-61953829!1494713127; 
+  path=/; HttpOnly; SameSite=None; Secure
+```
+
+Note: The `!-61953829!1494713127` suffix in the JSESSIONID leaks Oracle WebLogic internal server IDs.
+
+#### Proof of Concept
+```bash
+# Nonce endpoint returns empty (no CSRF token generated):
+curl -X POST ... "https://ebanking.ghazanfarbank.com/digx/v1/session/nonce?locale=en"
+# HTTP/1.1 200 OK — []
+
+# Same with GET:
+curl -X GET ... "https://ebanking.ghazanfarbank.com/digx/v1/session/nonce?locale=en"
+# HTTP/1.1 500 — DIGX_CO_0003
+```
+
+#### Impact
+When the OBDX backend recovers, authenticated users will have no CSRF token protecting state-changing requests (transfers, payments). With `SameSite=None`, a malicious website can initiate cross-origin requests that carry the victim's session cookie.
+
+#### Remediation
+1. Change `SameSite=None` to `SameSite=Strict` on JSESSIONID
+2. Fix the nonce endpoint to generate and return valid CSRF tokens
+3. Remove WebLogic server ID suffixes from session cookie values
+
+---
+
+### FINDING-009: LOW — RSA Public Key Endpoint Returns Empty Key (Plaintext Credentials)
+**Severity:** LOW  
+**CWE:** CWE-311 (Missing Encryption of Sensitive Data)
+
+#### Description
+The `/digx/v1/publicKey` endpoint, used by the client application to encrypt credentials before transmission, returns an empty public key. Oracle OBDX is designed to use RSA public-key encryption for credentials (PIN/password) in addition to TLS. With no public key configured, the application falls back to transmitting credentials in application-layer plaintext (protected only by TLS).
+
+#### Proof of Concept
+```bash
+curl -s --cacert /root/.ccr/ca-bundle.crt \
+  "https://ebanking.ghazanfarbank.com/digx/v1/publicKey?locale=en"
+# {"publicKeyDTO":{"publicKey":""}}
+```
+
+#### Impact
+If TLS is intercepted (e.g., via corporate proxy, compromised CA, or SSL stripping), credentials are exposed. No defense-in-depth beyond TLS for credential protection.
+
+#### Remediation
+Configure RSA key pair in Oracle OBDX for client-side credential encryption.
 
 ---
 
