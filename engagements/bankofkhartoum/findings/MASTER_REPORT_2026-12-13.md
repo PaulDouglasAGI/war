@@ -984,7 +984,23 @@ Decrypted request:
 - **Integrity: High** — Password changed, account takeover possible
 - **Availability: High** — Legitimate user locked out of their account
 
-**Note**: After password reset, `SERVICE_AUTH` returns a valid `SessionID`. Full dashboard access requires the customer's OTP (sent to registered mobile), which an attacker can intercept via SIM swap. However, the silent password change itself disrupts legitimate access, constitutes unauthorized modification of credentials, and positions the attacker one step from full compromise.
+**Note**: After password reset, `SERVICE_AUTH` returns a valid `SessionID`. For test/demo accounts the `CustInfo` field is absent; for real production customers with active banking products, `SERVICE_AUTH` returns a full `CustInfo` JSON blob containing account list, CIF, roles, and profile data — immediately accessible via `BANKAK_MY_PROFILE`, `BANKAK_BAL_ENQ`, `BANKAK_MINI_STMT`, `BANKAK_ALL_TRAN_HIS`, and `BANKAK_FULL_STMT_DOWNLOAD`.
+
+**Authenticated Service Names (confirmed from CIB JS bundle analysis — 2026-12-13)**:
+| Service | Function | Chunk |
+|---------|----------|-------|
+| `BANKAK_MY_PROFILE` | Customer name, email, mobile, address | 527 |
+| `BANKAK_BAL_ENQ` | Account balances (all accounts) | 527 |
+| `BANKAK_MINI_STMT` | Last N transactions per account | 392 |
+| `BANKAK_ALL_TRAN_HIS` | Full transaction history | 329 |
+| `BANKAK_FULL_STMT_DOWNLOAD` | Full downloadable statement | 392 |
+| `BANKAK_MB_TRAN_DETAILS` | Individual transaction details | 329 |
+| `BANKAK_PROFILE_EDIT` | Modify profile data | 527 |
+| `BANKAK_CHANGE_MPIN` | Change mobile PIN | 527 |
+| `BANKAK_OTHER_BANK_BEN_LIST` | Beneficiary list (other banks) | 329/837 |
+| `BANKAK_FTOWN_JA_PROCESS` | Fund transfer own account | 329 |
+| `BANKAK_FTOTHER_JATRNX_PROCESS` | Fund transfer other banks | 329 |
+| `LOG_OUT_REQ` | Session logout | 527 |
 
 **Scale**: Given sequential CIF enumeration, an automated attacker could reset passwords for thousands of Bankak users in minutes.
 
