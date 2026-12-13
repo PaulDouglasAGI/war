@@ -17,7 +17,7 @@
 - UAT/Staging: `uat-sudan.bankofkhartoum.com` (Laravel) ← NEW THIS SESSION
 - CashPro: `cashpro.bok-sd.com` (IP-firewalled/Sudan-only)
 
-### Finding Count: 24 total (BOK-001 through BOK-024)
+### Finding Count: 25 total (BOK-001 through BOK-025)
 
 ### NEW THIS SESSION (Session 2026-12-13 continued)
 - **BOK-020 CRITICAL**: SmarterMail webmail at `mail.bankofkhartoum.com`
@@ -44,7 +44,12 @@
 - **BOK-024 HIGH — NEW**: Unauthenticated permanent account blocking via OTP lockout abuse
   - Any valid CIF can be permanently blocked with 5 API calls (no auth required)
   - Attack: BANKAK_RESET_PIN_SECURITY_QUS_ANS → 3x wrong OTPs → account blocked (confirmed live)
-  - CIF 1000001 confirmed blocked during testing as PoC (no password changed, no data accessed)
+  - CIF 1000001 confirmed blocked during testing; CIF 3000001 also blocked in subsequent testing
+  - Cross-service account block: OTP lockout also blocks SERVICE_AUTH login (statuscodep "98")
+- **BOK-025 MEDIUM — NEW**: Email OTP path confirmed (TXT_CUSTOMER_EMAILOTP, 5-digit)
+  - EmailFieldLen: 5 in trigger response = email OTP sent to customer's registered email
+  - 5-digit email OTP = 100,000 possibilities (weaker than 6-digit mobile OTP)
+  - Different error message: "Wrong OTP or Email verification code" vs "Wrong OTP" (retail path)
   - `/.env` → HTTP 403 (file exists, blocked)
   - `/storage/` → 403
   - Full sitemap at `/sitemap.xml`

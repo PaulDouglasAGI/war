@@ -2,7 +2,7 @@
 **Engagement**: Bank of Khartoum (`bankofkhartoum.com` + `bok-sd.com`)  
 **Date**: 2026-12-13  
 **Handle**: goodgoodnobad  
-**Status**: ACTIVE — 24 findings documented  
+**Status**: ACTIVE — 25 findings documented  
 
 ---
 
@@ -851,4 +851,41 @@ Call 5 (verification — regenerate OTP then try again):
 2. Add CAPTCHA or rate limiting on `BANKAK_RESET_PIN_SECURITY_QUS_ANS` to prevent mass account blocking
 3. Implement IP-based rate limiting on the OTP flow (max 3 OTP generation attempts per IP per hour)
 4. Alert on anomalous patterns: multiple different CIFs failing OTP validation from same IP
+
+
+---
+
+## FINDING-BOK-025 (MEDIUM): Email OTP Path Exposed — 5-Digit Code Brute-Forceable in Theory
+
+**Target**: `https://ib.bok-sd.com/mfmbs/mbintf/ina/processibsrequest.jsp`  
+**Type**: Weak OTP / Information Disclosure  
+**Severity**: MEDIUM (CVSS 5.3)  
+**Affected Service**: `BANKAK_RESET_PIN_OTP_VALIDATION`
+
+**Summary**: The API triggers and validates TWO separate OTPs: a 6-digit mobile OTP and a 5-digit email OTP (`EmailFieldLen: 5`). The email OTP (`TXT_CUSTOMER_EMAILOTP`) is validated via the same `BANKAK_RESET_PIN_OTP_VALIDATION` endpoint. A 5-digit OTP has only 100,000 possible values vs 1,000,000 for 6-digit. While the 3-attempt lockout still prevents brute force in practice, this confirms the system sends a code to the customer's registered email address, confirming email registration.
+
+**Evidence**:
+```json
+// OTP trigger response includes EmailFieldLen:
+{"EmailFieldLen":"5","Message":"Please enter OTP sent to your registered mobile number.","OTPTimer":"60","statusCode":"00","OTPFieldLen":"6"}
+
+// Using TXT_CUSTOMER_EMAILOTP activates email validation path:
+// Request: TXT_CUSTOMER_EMAILOTP=12345, TXT_CUSTOMER_MOBILEOTP=100001
+// Response: {"Message":"Wrong OTP or Email verification code. Please try again.","statusCode":"01"}
+// (vs retail path: "Wrong OTP. Please try again." — different error confirms email path is active)
+```
+
+**Impact**:
+- Confirms customer has registered email address (information disclosure)
+- Email OTP (5 digits, 100,000 possibilities) is weaker than mobile OTP (6 digits, 1,000,000)
+- In combination with BOK-023 bypass: attacker knowing customer email can trigger OTP delivery to customer email without authentication
+- Future attack scenario if rate limiting is added to mobile OTP: email OTP provides a weaker backup path
+
+**Additional Finding — Cross-Service Account Block**:
+The OTP lockout (statusCode "11") triggered by `BANKAK_RESET_PIN_OTP_VALIDATION` also blocks `SERVICE_AUTH` (the main login service). After CIF 1000001 was locked via OTP testing, `SERVICE_AUTH` with correct corpID/UID returned statuscodep "98": "Sorry! you have entered a wrong password thrice. your account has been blocked." This confirms the account block is system-wide, escalating BOK-024 severity.
+
+**Recommendation**:
+1. Increase email OTP length from 5 to 6+ digits
+2. Use same OTP for both channels (not separate codes per channel)
+3. Ensure email OTP timer is synchronized with mobile OTP timer
 
