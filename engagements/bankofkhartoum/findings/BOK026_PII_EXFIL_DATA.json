@@ -1,0 +1,402 @@
+[
+  {
+    "cif": "0000002",
+    "session": "488800000027617",
+    "services": {
+      "BANKAK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_BAL": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      }
+    }
+  },
+  {
+    "cif": "0000003",
+    "session": "446400000038834",
+    "services": {
+      "BANKAK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_BAL": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      }
+    }
+  },
+  {
+    "cif": "3000001",
+    "session": "587330000017354",
+    "services": {
+      "BANKAK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_BAL": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      }
+    }
+  },
+  {
+    "cif": "3000002",
+    "session": "862430000026656",
+    "services": {
+      "BANKAK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_BAL": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      }
+    }
+  },
+  {
+    "cif": "5000001",
+    "session": "818950000013274",
+    "services": {
+      "BANKAK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_BAL": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      }
+    }
+  },
+  {
+    "cif": "9000001",
+    "session": "078090000012647",
+    "services": {
+      "BANKAK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_BAL": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      }
+    }
+  },
+  {
+    "cif": "8000005",
+    "session": "000580000054828",
+    "services": {
+      "BANKAK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_BAL": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      }
+    }
+  },
+  {
+    "cif": "8000007",
+    "session": "326480000078547",
+    "services": {
+      "BANKAK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_BAL": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "BANKAK_ACCT_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IB_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_MY_PROFILE": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_BAL_ENQ": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_CUST_INFO": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      },
+      "IBOK_ACC_LIST": {
+        "ErrorCode": "V2132",
+        "ErrorMessage": "Invalid Service Code"
+      }
+    }
+  }
+]
