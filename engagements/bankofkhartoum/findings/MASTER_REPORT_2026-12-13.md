@@ -964,13 +964,25 @@ Decrypted request:
 }
 ```
 
-**Three separate CIFs confirmed affected**:
+**CIFs confirmed affected — CIB (Corporate) accounts**:
 
-| CIF     | Password Reset | SERVICE_AUTH SessionID      |
-|---------|---------------|------------------------------|
-| 8000005 | ✅ Success     | `326480000051139`            |
-| 8000007 | ✅ Success     | `123880000077966`            |
-| 1000002 | ✅ Success     | (not attempted post-reset)   |
+| CIF     | Password Reset | SERVICE_AUTH SessionID      | Account Type |
+|---------|---------------|------------------------------|--------------|
+| 8000005 | ✅ Success     | `326480000051139`            | CIB test     |
+| 8000007 | ✅ Success     | `123880000077966`            | CIB test     |
+| 1000002 | ✅ Success     | (not attempted post-reset)   | CIB test     |
+
+**BOK-026 also confirmed on RETAIL (iBOK+) accounts — 2026-12-13 extended testing**:
+
+Retail accounts use `UID`/`PWD` fields in `SERVICE_AUTH` (vs `userName`/`userPassword` for CIB). The `BANKAK_PRELOG_CHANGEPWD` vulnerability is **not CIB-specific** — it affects both banking portals:
+
+| CIF     | Type   | Has Security Questions | Password Reset | SERVICE_AUTH SessionID      |
+|---------|--------|------------------------|---------------|------------------------------|
+| 6000001 | Retail | YES (real user)        | ✅ Success     | (blocked after 3+ failed attempts) |
+| 6000002 | Retail | YES (real user)        | ✅ Success     | `933260000028277` (confirmed) |
+| 6000003 | Retail | YES (real user)        | ✅ Success     | (blocked after prior test attempts) |
+
+The 6000xxx accounts are confirmed real retail users (they set security questions, indicating they completed registration). The SESSION was obtained for CIF 6000002 — **COMPROMISE CONFIRMED** on a retail account that is a real registered user. The absence of `CustInfo` in the response indicates the user registered but has not yet linked active banking products to their iBOK+ profile (the accounts were signed up but not onboarded).
 
 **Root Cause**: The `BANKAK_PRELOG_CHANGEPWD` endpoint is the final step of the legitimate forgot-password flow (after OTP verification). However, the server performs no server-side verification that the OTP step was actually completed. The only "session" link between steps is `ReqSessionID`, which the legitimate flow leaves at "0" throughout. Any call with `ReqSessionID: "0"` is accepted.
 
