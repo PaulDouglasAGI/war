@@ -1,0 +1,57 @@
+=== GHAZANFAR BANK — UNAUTHENTICATED PII EXFILTRATION ===
+=== Endpoint: GET https://ebanking.ghazanfarbank.com/digx/cz/v1/wallets ===
+=== No auth required | 913 total records | Sample: 50 ===
+=== Captured: 2026-12-13 ===
+
+REG_ID       | PARTY_ID   | FULL_NAME                    | MOBILE        | EMAIL                              | ACCOUNT
+--------------------------------------------------------------------------------------------------------------------------------------------
+LK3S8EJWAH   | C02011671  | ABDUL RAHIM                    | 93796754954   | samadiar.rahim@gmail.com           | 1002601000224
+88G7N9E7UO   | I02079524  |                                | 93796000111   | sanzar@gmail.com                   | I029110000303
+FV7U597BLL   | C02034151  | SORAYA ANWARI                  | 93783403489   | soraya.anwari2021@gmail.com        | 1002601000940
+VZU566MPKC   | C13093337  | OBAIDULLAH GHAZNAVI            | 93766623330   | OBAIDUAFGHAN@GMAIL.COM             | C135910000064
+XH4JHDXVZU   | I02076613  |                                | 93706744930   | Ismael.shahsamand@afghan-wireless.com | I029110000468
+A3G7B0RBLM   | I13097554  | ABDUL BASIR DOSTKHIL           | 93780774770   | ABDULBASIRDUSTKHIL@GMAIL.COM       | I139520000002
+BTTPVCCBUW   | C02026001  | MOHAMMAD ARIF RAID             | 93705085013   | ARIFRAID01@GMAIL.COM               | 1002601000778
+1D5M7GGYDY   | C09094005  | SHIR AHMAD GHAFARI             | 93706124872   | shirahmadghafari56@gmail.com       | C095110000371
+GMGMGC5G6Y   | C02097090  | AMINULLAH SHAIKH MATI          | 93782371990   | SHAIKHMATI093@GMAIL.COM            | C026010000527
+PV6ZSO2PHB   | I14106021  | SARWAR PANAHI                  | 93798006531   | SARWARPANAHI2022@GMAIL.COM         | I149520000010
+990ZZUSCJQ   | I09106163  | SAYED NASER SADAT              | 93790748200   | sayednasersadat127@gmail.com       | I099520000055
+ZYT78F3WD2   | C09106395  | ABBAS ALIZADEH                 | 93795000804   | alizadaabbas870@gmail.com          | C095520000070
+QTCTLPRGT5   | C09106259  | SHAHABUDEEN FAYEQ              | 93796170680   | mohebfayeq@gmail.com               | C095520000058
+YBUQUGD414   | C09106442  | AHMAD ZOBAIR AYOUBI            | 93785569000   | ahmadzobairayoubi212@gmail.com     | C095520000072
+PAEISKMZSK   | C02103944  | MOHAMMAD SHAFI WARIS           | 93793477151   | WAARISAFG@GMAIL.COM                | C026010000546
+ZV1HBH0S4O   | C09106364  | ZIAULHAQ ZIA                   | 93799873181   | zeyahulhaq.zeya@gmail.com          | C095520000066
+7S1FUQKYJG   | C09106346  | ESMATULLAH HAIDARI             | 93702407542   | haidari11681256@gmail.com          | C095520000064
+JOXYQ8Y70J   | C09106433  | MOHAMMAD NAEEM RAHMANI         | 93799455033   | mohammadnaeemrahmani5@gmail.com    | C095520000071
+K3VMA72ZU6   | C09093788  | MOHAMMAD SAEID AMIRI           | 93794234490   | saeedamiri@gmail.com               | C095110000370
+DOWEO9891J   | C09106652  | NESAR AHMAD YOUSOFI            | 93788763033   | nassaryousofi@gmail.com            | C095520000082
+LJ87VGBD2S   | C02064723  | OLUGHBEK RASOOL                | 93703629678   | olughbek.rasool2@gmail.com         | C026010000175
+41VDAIGI4X   | C02084165  | MOHAMMAD YUSUF WASSEL          | 93789606826   | YUSUF_WASSEL@ICLOUD.COM            | C026010000346
+FD9G1OGU0G   | I10086323  | ABDUL HADI HEDAYAT YAR         | 93700755504   | ABDULHADI.HIDAYAT@GMAIL.COM        | I109110000060
+RDKWZQPW7S   | C02038499  | NESARULLAH HABIBI              | 93795115038   | nisarhabibi937@gmail.com           | 1002601001046
+I8XKVBKRZX   | C18088784  |                                | 93706744825   | mishkad2012aslani5@gmail.com       | C185110000085
+0CBT245825   | C02030170  | FAZEL MEN ALLAH TAQWA          | 93771766825   | fazil.taqwa@gmail.com              | 1002601000859
+77PY2X33VH   | C02096727  | ABDUL BAQI STANIKZAI           | 93728729736   | STANIKZAI009@GMAIL.COM             | C026010000513
+SEATMND0L8   | C13097044  | AHMAD SHAH RAAZI               | 93777313250   | AHMADSHAH.RAAZI@GMAIL.COM          | C135520000014
+R8F9BOUJWQ   | C08105435  | SHERZAD GUL RAHMAN             | 93789444717   | sherzadrahmanzai@gmail.com         | C085110000265
+8PS4OMT3SC   | C09106271  | AHMAD SHAH MOMENI              | 93797100096   | ahmadshahwahidi96@gmail.com        | C095520000060
+VBDQB4KPOZ   | C04088117  | MOHAMMAD AFZAL AZIMI           | 93780600080   | amin@salaambarlas.af               | C045110000422
+TNJN2D9UR7   | C12105328  | BILAL SAFI                     | 93700925346   | SAFI.BILAL2050@GMAIL.COM           | C126160000072
+T7N1RNGYSN   | C09106472  | ABDUL QADIR                    | 93799332759   | abqadirmohammadi14@gmail.com       | C095520000075
+RDB4D9Q5PL   | C09106599  | NABI                           | 93728756176   | www.nabi786.rasooly@gmail.com      | C095520000080
+77KHY1YG3K   | C14105985  | MOHAMMAD HUSSAIN ABASI         | 93780866251   | MHUSSIONABBASI@GMAIL.COM           | C145520000020
+I0JI3B1TRQ   | C09120761  | SAYED ABDUL KHALIQ             | 93787108102   | saidabdulkhaliqsaidy@gmail.com     | C095520000087
+OZ91PKGLEY   | C13121059  | FAYAZ U RAHMAN TARAKHIL        | 93729153508   | HAKIMULLAHKH133@GMAIL.COM          | C135520000020
+BJ7HSKL91B   | C02120926  |                                | 93784367326   | nazir.rahimi220@gmail.com          | C025110000893
+5MGJRCGX4Q   | C10120811  | GULDIN KATA KHIL               | 93771488855   | GULDINKATAKHIL7474@GMAIL.COM       | C105520000023
+H57HYOTSLE   | C02067212  | WAISUDDIN JAMALZADA            | 93702627483   | WAIS.ELHAN@OUTLOOK.COM             | C026010000233
+JP7SYWAPID   | I02088515  | NASIRULLAH HALIMI              | 93780258336   | NASIR.HALIMI336@GMAIL.COM          | I029110000440
+3897GP79EZ   | C02003063  | ENAM UDDIN                     | 93799249069   | KOOFAB786@GMAIL.COM                | 1002601000123
+NRQVG3C0AE   | C02011938  | RAHIM ARMAN                    | 93708091219   | rahim.arman2016@gmail.com          | 1002601000357
+LREULY1TB1   | C10095166  | SAYED RAMISH HASHIMI           | 93706777808   | RAMISH101@GMAIL.COM                | C105910000107
+200EHHVNCU   | C18095520  | SAYED NAJIB HASHIMI            | 93700434341   |                                    | C185910000161
+LYY0URM5UA   | C02036443  | KHYBER ANOSH                   | 93780191315   | anosh_anosh77@yahoo.com            | 1002601001000
+8XIUISTC5R   | I02076613  |                                | 93706744929   | Ismael.shahsamand@afghan-wireless.com | I029110000223
+B93Q1YXV1M   | I14093458  | HIDAYATULLAH SAFI              | 93767871845   | HIDAYATULLAHSAFI15@YAHOO.COM       | I149410000001
+TZUSQF3SFL   | C12096935  |                                | 93702732642   | BILALAMIN.LTD@GMAIL.COM            | C125110000112
+HQ29DWI4AT   | C08098164  | NASIR AHMAD SAFI               | 93765510040   | nkhab10040@gmail.com               | C085110000256

@@ -628,8 +628,54 @@ By user type:
 
 ---
 
+### FINDING-019: MEDIUM — Live Sentry DSN Exposed in Public JS Bundle (Unauthenticated Event Injection)
+**Severity:** MEDIUM  
+**CWE:** CWE-200 (Exposure of Sensitive Information) + CWE-306  
+**CVSS:** 5.3 (AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N)
+
+#### Description
+The Ghazanfar Invest trading platform (`invest.ghazanfarbank.com`) ships a Sentry Data Source Name (DSN) in the publicly accessible JavaScript bundle `invest_index.js`. The DSN grants unauthenticated write access to the bank's Sentry error monitoring project. Any attacker can inject arbitrary error events, exceptions, and stack traces into the bank's production monitoring without authentication.
+
+**Exposed DSN:** `https://8aab937f87fb409a94fe10a4cf4265f8@sentry.io/1180335`
+
+#### Proof of Concept — Live Event Injection Confirmed
+```bash
+# Inject event into Ghazanfar's Sentry project — no auth required
+curl -s --cacert /root/.ccr/ca-bundle.crt \
+  -H "X-HackerOne-Handle: goodgoodnobad" \
+  -H "Content-Type: application/json" \
+  -X POST \
+  "https://sentry.io/api/1180335/store/?sentry_key=8aab937f87fb409a94fe10a4cf4265f8&sentry_version=7" \
+  -d '{
+    "event_id": "892ff67616e84eb08a88a83d063e27f4",
+    "timestamp": "2026-12-13T18:30:00",
+    "platform": "javascript",
+    "level": "error",
+    "message": "[SECURITY_TEST] HackerOne goodgoodnobad — Sentry DSN exposed in public JS bundle.",
+    "tags": {"security_test": "true", "researcher": "goodgoodnobad"}
+  }'
+# Response: {"id":"892ff67616e84eb08a88a83d063e27f4"} — event accepted
+```
+
+**Event confirmed accepted:** ID `892ff67616e84eb08a88a83d063e27f4` (2026-12-13 18:30 UTC)
+
+#### Impact
+1. **Monitoring pollution**: Attacker floods production Sentry with fake errors, burying real security alerts in noise
+2. **Coordinated attack cover**: Inject fake high-volume error storms immediately before or during an active attack to overwhelm the SOC
+3. **Intelligence gathering**: DSN with read permissions could expose internal stack traces, server paths, and framework versions from real user errors
+4. **Phishing augmentation**: Fake error events can include crafted stack traces mimicking legitimate issues to misdirect incident response
+
+#### Remediation
+1. **IMMEDIATE**: Rotate the Sentry DSN — generate a new one in Sentry project settings and update the app build
+2. Remove the DSN from the client-side bundle — use a backend proxy or server-side Sentry SDK instead
+3. Audit Sentry event log for injected events (search for `security_test: true` tag and `goodgoodnobad`)
+4. Rotate Firebase API key (`AIzaSyB-EGLpDVFlGO7pX3R_-BL2Jj4iO19N1Q0`) — also exposed in same bundle
+
+---
+
 ## Disclosure Timeline
 - 2026-12-11: CRITICAL findings identified during authorized engagement
 - 2026-12-12: Extended exfil run; additional findings documented; combined report
 - 2026-12-12: Ghazanfar Invest fully mapped; FINDING-016/017/018 added; 18-finding combined report
 - 2026-12-12: Report prepared for HackerOne submission (handle: `goodgoodnobad`)
+- 2026-12-13: FINDING-019 added — Sentry DSN live event injection confirmed

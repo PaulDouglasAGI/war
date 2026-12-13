@@ -1,15 +1,20 @@
 # CLAUDE.md — Auto-loaded Instructions
 
-## FIRST ACTION EVERY SESSION
-Read the session state file before doing ANYTHING else:
+## FIRST ACTION EVERY SESSION — NO EXCEPTIONS, INCLUDING CONTEXT RESUMPTIONS
+
+**This applies whether starting fresh OR resuming from a context window summary. The summary tells you what you were DOING last — it does NOT tell you what is already DOCUMENTED. You must re-read the reports every time.**
+
+Read ALL THREE files before doing ANYTHING else — before any curl, before any tool call, before any planning:
+
 ```bash
 cat /home/user/war/SESSION_STATE.md
-```
-Then read the active engagement report:
-```bash
+cat /home/user/war/engagements/bankofkhartoum/findings/MASTER_REPORT_2026-12-13.md
 cat /home/user/war/engagements/ghazanfarbank/findings/MASTER_REPORT_2026-12-12.md
 ```
-Do not ask the user what to work on until you have read both files.
+
+After reading, ask yourself: **"Is this exact test, endpoint, or finding already in one of these reports?"** If yes, skip it. Do not re-do documented work.
+
+Do not ask the user what to work on until you have read all three files.
 
 ## WHEN APPROACHING CONTEXT/TOKEN LIMITS
 Before the context window fills, update SESSION_STATE.md with:
@@ -39,8 +44,8 @@ Every session should make progress toward at least one of these three. If stuck 
 - All findings confidential — HackerOne only
 
 ## ACTIVE ENGAGEMENTS (priority order)
-1. Bank of Khartoum — `bankofkhartoum.com` + `bok-sd.com` — ACTIVE (14 findings, need credentials)
-2. Ghazanfar Bank — `*.ghazanfarbank.com` — ACTIVE (18 findings documented)
+1. Bank of Khartoum — `bankofkhartoum.com` + `bok-sd.com` — ACTIVE (26 findings, BOK-026 is confirmed P1 account takeover)
+2. Ghazanfar Bank — `*.ghazanfarbank.com` — ACTIVE (19 findings documented)
 3. Yoma Bank — `yomabank.com` — PENDING
 
 ## SESSION STATE FILE
