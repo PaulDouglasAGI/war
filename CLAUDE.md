@@ -23,6 +23,14 @@ Then commit and push:
 cd /home/user/war && git add SESSION_STATE.md && git commit -m "chore: update session state" && git push
 ```
 
+## ULTIMATE GOALS — HIGHEST PRIORITY EVERY SESSION
+These are the money-makers. Pursue relentlessly on every engagement:
+1. **DATA BREACHES** — Find leaked credentials, existing breach dumps containing target staff/customers, exposed databases, credential stuffing opportunities
+2. **PII** — Demonstrate real customer PII exposure (names, accounts, DOBs, NationalIDs, phone numbers, emails from API responses or exposed files)
+3. **COMPROMISE** — Achieve authenticated account access (obtain valid credentials → valid session → real banking data returned)
+
+Every session should make progress toward at least one of these three. If stuck on compromise, pivot to breach hunting. If stuck on that, hunt PII exposure angles.
+
 ## GLOBAL RULES (apply to ALL work in this repo)
 - Handle: `goodgoodnobad` on ALL requests as `-H "X-HackerOne-Handle: goodgoodnobad"`
 - Always use: `--cacert /root/.ccr/ca-bundle.crt` on ALL curl commands
@@ -31,8 +39,8 @@ cd /home/user/war && git add SESSION_STATE.md && git commit -m "chore: update se
 - All findings confidential — HackerOne only
 
 ## ACTIVE ENGAGEMENTS (priority order)
-1. Ghazanfar Bank — `*.ghazanfarbank.com` — ACTIVE (18 findings documented)
-2. Bank of Khartoum — `bankofkhartoum.com` + `bok-sd.com` — ACTIVE (not started)
+1. Bank of Khartoum — `bankofkhartoum.com` + `bok-sd.com` — ACTIVE (14 findings, need credentials)
+2. Ghazanfar Bank — `*.ghazanfarbank.com` — ACTIVE (18 findings documented)
 3. Yoma Bank — `yomabank.com` — PENDING
 
 ## SESSION STATE FILE
