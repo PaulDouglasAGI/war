@@ -1,8 +1,54 @@
-# SESSION STATE — Bank of Khartoum Bug Bounty
-**Updated**: 2026-12-13
+# SESSION STATE — Bug Bounty Engagements
+**Updated**: 2026-12-14
 **Branch**: claude/automate-bug-bounty-rTD2Z
 
 ## ENGAGEMENT PRIORITY FOCUS (ALWAYS): DATA BREACHES → PII → COMPROMISE
+
+---
+
+## ACTIVE ENGAGEMENTS PRIORITY ORDER
+1. **Wolt** — NEW 2026-12-14 — WLT findings 001-004, needs auth token to progress IDOR
+2. **Bank of Khartoum** — 26 findings (BOK-026 = P1 ATO), parked per user directive
+3. **Ghazanfar Bank** — 19 findings, PARKED (user directive)
+
+---
+
+## ACTIVE ENGAGEMENT: WOLT (NEW 2026-12-14)
+
+### Scope
+- Target: `wolt.com` + API backends
+- Research header: `X-HackerOne-Research: goodgoodnobad`
+- Test user_id: `670fa3e9ead6e49d65cc3614`
+- Test venue_id: `670e7897e3c56dcc5b5a0989`
+- H1 email alias: `goodgoodnobad@wearehackerone.com`
+- Report: `/home/user/war/engagements/wolt/findings/MASTER_REPORT_2026-12-14.md`
+
+### Finding Count: 4 (WLT-001 through WLT-004)
+
+### Key API Architecture
+- `restaurant-api.wolt.com` — main API (venues, user accounts, orders)
+- `authentication.wolt.com` — auth service (captcha, login, OTP)
+- `consumer-api.wolt.com` — consumer profile
+- `unified-gateway.dashapi.com` — new gateway
+
+### KEY FINDINGS THIS SESSION
+- **WLT-001 MEDIUM**: hCaptcha bypass on phone auth — `start-phone-number-authentication` returns HTTP 200 with no captcha, fake captcha, or wrong operation token type. hCaptcha not validated server-side.
+  - PoC: Get `operation_token` from `/v1/captcha/site_key`, call `start-phone-number-authentication` without h-captcha-response header → HTTP 200 `{}`
+- **WLT-002 LOW**: `create_user` operation returns `site_key: null` — account creation flow has NO captcha protection
+- **WLT-003 INFO**: Captcha operation enumeration via error response — all valid operation names exposed
+- **WLT-004 INFO**: Email-only account creation flow confirmed (email_token in /v2/user bypasses SMS)
+
+### BLOCKER
+- Cannot get auth token without SMS/email/social login from container
+- All IDOR testing blocked until auth token obtained
+- Need to: register with real phone OR click email magic link OR use social login (Google/Apple/eMag)
+
+### PENDING WOLT WORK
+1. Get auth token (phone/email/social)
+2. Test IDOR: order-tracking, user profiles, group orders, loyalty incentives
+3. Test account linking vulnerability (link social without verification)
+4. Test payment methods access
+5. Confirm WLT-001: Does captcha bypass actually send SMS? (needs phone number to verify)
 
 ---
 
