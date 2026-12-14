@@ -7,13 +7,13 @@
 ---
 
 ## ACTIVE ENGAGEMENTS PRIORITY ORDER
-1. **Wolt** — NEW 2026-12-14 — WLT findings 001-004, needs auth token to progress IDOR
+1. **Wolt** — 2026-12-14 — WLT findings 001-010, needs auth token to progress IDOR
 2. **Bank of Khartoum** — 26 findings (BOK-026 = P1 ATO), parked per user directive
 3. **Ghazanfar Bank** — 19 findings, PARKED (user directive)
 
 ---
 
-## ACTIVE ENGAGEMENT: WOLT (NEW 2026-12-14)
+## ACTIVE ENGAGEMENT: WOLT (2026-12-14)
 
 ### Scope
 - Target: `wolt.com` + API backends
@@ -22,44 +22,98 @@
 - Test venue_id: `670e7897e3c56dcc5b5a0989`
 - H1 email alias: `goodgoodnobad@wearehackerone.com`
 - Report: `/home/user/war/engagements/wolt/findings/MASTER_REPORT_2026-12-14.md`
+- Tested log: `/home/user/war/engagements/wolt/notes/TESTED_LOG.md` ← DO NOT REPEAT ANYTHING IN HERE
 
-### Finding Count: 4 (WLT-001 through WLT-004)
+### Finding Count: 10 (WLT-001 through WLT-010)
 
-### Key API Architecture
+### Key API Architecture (Full Map — from woltEnv + corporate.wolt.com)
+**Consumer-facing:**
 - `restaurant-api.wolt.com` — main API (venues, user accounts, orders)
 - `authentication.wolt.com` — auth service (captcha, login, OTP)
 - `consumer-api.wolt.com` — consumer profile
+- `consumer-api-experiment.wolt.com` — WAF experiment endpoint
 - `unified-gateway.dashapi.com` — new gateway
+- `imageproxy.wolt.com` — image proxy (Express.js, NOT open proxy)
+- `consumer-static-assets.wolt.com` — static assets
+- `consumer-events.wolt.com` — WebSocket events (`wss://consumer-events.wolt.com/ws`)
 
-### KEY FINDINGS THIS SESSION
-- **WLT-001 MEDIUM**: hCaptcha bypass on phone auth — `start-phone-number-authentication` returns HTTP 200 with no captcha, fake captcha, or wrong operation token type. hCaptcha not validated server-side.
-  - PoC: Get `operation_token` from `/v1/captcha/site_key`, call `start-phone-number-authentication` without h-captcha-response header → HTTP 200 `{}`
-- **WLT-002 LOW**: `create_user` operation returns `site_key: null` — account creation flow has NO captcha protection
-- **WLT-003 INFO**: Captcha operation enumeration via error response — all valid operation names exposed
-- **WLT-004 INFO**: Email-only account creation flow confirmed (email_token in /v2/user bypasses SMS)
+**Payment:**
+- `payment-service.wolt.com` — payment service
+- `payment-processor.wolt.com` — payment processor
+- `plutos.wolt.com` — cash offloading (`/public` path)
+- `topup-service.wolt.com` — wallet top-up
+- `payments-tips-service.wolt.com` — tipping
+
+**B2B/Corporate:**
+- `corporate-service.wolt.com` — corporate API backend
+- `corporate.wolt.com` — Wolt At Work admin portal (React SPA + Express BFF)
+- `merchant-payout-service.wolt.com` — merchant payouts
+- `gift-card-shop-http-api.wolt.com` — gift cards
+
+**Operations/Internal:**
+- `ops.wolt.com` — OpsTools React SPA
+- `gatekeeper.wolt.com` — analytics POST-only
+- `identity.wolt.com` — DoorDash identity service
+- `legitimizer.wolt.com` — KYC/fraud
+- `wolf.wolt.com` — unknown purpose
+- `converse-api.wolt.com` — messaging
+- `beta.wolt.com` — staging env (HTTP Basic Auth 401, `/.well-known/` paths bypass auth)
+
+**Delivery:**
+- `daas-public-api.wolt.com` — Wolt Drive public API
+- `daas-self-service-api.wolt.com` — Wolt Drive self-service
+- `drive.wolt.com` — Wolt Drive portal
+- `courier-api.wolt.com` — courier API
+
+**Other:**
+- `tax-reporting-service.wolt.com`, `prodinfo.wolt.com`
+
+### Keys/Secrets Disclosed (from woltEnv / corporate config)
+- `ANALYTICS_API_PUBLIC_KEY / GATEKEEPER_API_KEY: Uyf4t2ie9Y1dWJDBjrmwmCdjsz9QFT21jU3WoAg1`
+- `STRIPE_PUBLIC_KEY: pk_live_wrYxySoRLEyBmMRqpiZUtsJg00sjVMeYLw`
+- `RAVELIN_PK: publishable_key_live_dNOCjHtDxSNQP2BDZcJQxXnD6daGwLAk`
+- `VGS_VAULT_ID: tntgukbal4z`
+- `PUBLIC_GOOGLE_MAPS_KEY: AIzaSyAJL5ZS8bi_RiM1Vc0A_sW1kec_mnphQOI`
+- `PEDREGAL_AUTH_SDK_CLIENT_ID: 1878858741751021568`
+- `APPLE_CLIENT_ID: com.woltapp.wolt.web`
+- `FB_APP_ID: 289934484538965`
+- `GOOGLE_SIGN_IN_CLIENT_ID: 1074640641849-q5jf7gi78fve8ah30lsuafsv66gm6gqn.apps.googleusercontent.com`
+- `SEVEN_ELEVEN_CORPORATE_IDS: e3ebbc005b5b4247a988b0e6f941eeef` (7-Eleven's corporate Wolt account UUID)
+
+### KEY FINDINGS (All Sessions)
+- **WLT-001 MEDIUM**: hCaptcha bypass on phone auth — `start-phone-number-authentication` returns HTTP 200 with no captcha validated
+- **WLT-002 LOW**: `create_user` operation returns `site_key: null` — account creation has NO captcha
+- **WLT-003 INFO**: Captcha operation enumeration via error response
+- **WLT-004 INFO**: Email-only account creation flow confirmed
+- **WLT-005 MEDIUM**: Full woltEnv config exposed via `/email-login?universal=x` — 25+ internal API endpoints + keys
+- **WLT-006 MEDIUM**: Corporate portal config exposes 7-Eleven corporate UUID + gatekeeper API key (base64 in HTML)
+- **WLT-007 LOW**: `beta.wolt.com` /.well-known/ path bypass — apple-app-site-association + assetlinks.json return 200 (bypass Basic Auth)
+- **WLT-008 LOW**: Phone number login-methods endpoint (potential PII oracle — returns login methods for any phone)
+- **WLT-009 INFO**: WebSocket `consumer-events.wolt.com/ws` accepts HTTP 101 without auth at transport layer
+- **WLT-010 MEDIUM**: Corporate portal JS bundle reveals internal API paths + 7-Eleven admin routes (`/v1/admin/seven-eleven/taskboard-zipcodes/delete`, `/upload`, `/v1/opstools/users/search`)
+
+### CONFIRMED DEAD ENDS (DO NOT RETRY)
+- `imageproxy.wolt.com` SSRF — NOT an open proxy; all URLs return 404; CloudFront WAF blocks unsafe/ prefix
+- `beta.wolt.com` Basic Auth bypass — 14+ credential pairs tried, all 401; only /.well-known/ exempt
+- `consumer_sms_find_my_account` endpoint — does not exist on any public API host (404 everywhere)
+- WebSocket events — HTTP 101 accepted but no events without JWT application-layer auth
 
 ### BLOCKER
 - Cannot get auth token without SMS/email/social login from container
 - All IDOR testing blocked until auth token obtained
-- Need to: register with real phone OR click email magic link OR use social login (Google/Apple/eMag)
+- Options: (A) real phone registration (needs SMS), (B) email magic link to goodgoodnobad@wearehackerone.com + click in browser, (C) social login (Google/Apple)
 
-### DISCOVERED SUBDOMAINS/SERVICES (Session 2026-12-14)
-- `beta.wolt.com` — beta environment, HTTP Basic Auth protected (401) — DOCUMENT AS FINDING
-- `merchant.wolt.com` — Merchant portal (Next.js, no API found yet)
-- `courier.wolt.com` — Courier portal (redirects to language path)
-- `drive.wolt.com` — Wolt Drive B2B delivery (Next.js)
-- `status.wolt.com` — Status page (found reference to `explore.wolt.com`)
-- `explore.wolt.com` — Unknown purpose, discovered from status page (not yet probed)
-
-### PENDING WOLT WORK
-1. Get auth token (phone/email/social)
-2. Test IDOR: order-tracking, user profiles, group orders, loyalty incentives
-3. Test account linking vulnerability (link social without verification)
-4. Test payment methods access
-5. Confirm WLT-001: Does captcha bypass actually send SMS? (needs phone number to verify)
-6. Probe `explore.wolt.com` — what is it?
-7. Probe merchant.wolt.com API backend more deeply
-8. Test `courier.wolt.com` for courier-specific vulnerabilities
+### PENDING WOLT WORK (PRIORITY ORDER)
+1. **[BLOCKER UNLOCK]** Get auth token — without this IDOR is impossible
+2. WebSocket event IDOR — subscribe to other users' events on wss://consumer-events.wolt.com/ws
+3. IDOR: order tracking, user profiles by ID, payment methods, group orders, loyalty incentives
+4. `ops.wolt.com` user search (`/v1/opstools/users/search`) — when authenticated
+5. 7-Eleven admin routes once authenticated: `/v1/admin/seven-eleven/taskboard-zipcodes/delete` + `/upload`
+6. WLT-008 confirmation: test login-methods against known-registered phone to verify PII oracle
+7. `explore.wolt.com` — not yet probed
+8. `merchant.wolt.com` API deeper dive
+9. `plutos.wolt.com/public` — cash offloading endpoint, what's exposed unauthenticated?
+10. `daas-public-api.wolt.com` — Wolt Drive public API, may have unauthenticated endpoints
 
 ---
 

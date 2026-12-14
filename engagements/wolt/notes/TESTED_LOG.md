@@ -305,6 +305,38 @@ Full list extracted. All probed at root — most return nginx 404 (internal-only
 
 ---
 
+## SESSION 2 TESTS (2026-12-14 continued)
+
+### corporate-service.wolt.com — full path probe (all 404 CloudFront)
+Tried: /v1/companies, /v2/companies, /v1/corporate, /v1/admin, /v1/invoices, /v1/orders, /v1/employees, /v1/benefits, /v1/subscriptions, /v1/payments, /v1/reports, /v1/accounts, /v1/users, /v1/groups, /v1/wallets, /v2/invoices, /v2/orders, /health, /healthz, /docs, /openapi.json, /openapi, /swagger, /swagger.json, /api/v1/companies
+- With ApiKey header: all 404
+- With 7-Eleven UUID (/v1/companies/e3ebbc005b5b4247a988b0e6f941eeef): 404
+- Conclusion: CloudFront blocks all paths — service is internal-only
+
+### corporate.wolt.com — BFF API route probe
+All paths from JS bundle (see WLT-010) tested with Accept: application/json — ALL return React SPA HTML (200).
+- /v1/waw-api/corporates, /v1/opstools/users/search, /v1/delivery-orders, /api/v3/kyb/registry-data, /portal-api/v1/invoice-management/active-countries, /v1/admin/seven-eleven/taskboard-zipcodes, /oauth2/autologin, /internal/country-configs, /v1/corporate/drive-pricing-config, /v1/converse-token, /v1/alerts
+- Conclusion: Express server serves SPA HTML for all unauthenticated requests regardless of path
+
+### consumer-events.wolt.com WebSocket — full probe
+- `wss://consumer-events.wolt.com/ws` → HTTP 101 (no auth at transport level) ✅ **FINDING WLT-009**
+- Root path `/` → HTTP 404
+- After connect, listened 10 seconds: no frames received without sending messages
+- Messages tried: {"type":"subscribe","channel":"user"}, {"type":"auth","token":"FAKE"}, {"action":"subscribe","channel":"orders"}, {"event":"subscribe","data":{}}, {"type":"ping"}, {"type":"subscribe","user_id":"670fa3e9ead6e49d65cc3614"}, {"subscribe":"user","id":"670fa3e9ead6e49d65cc3614"} — all timeout
+- `{"cmd":"subscribe"}` → server PING response (opcode 9) — confirmed server processes this command pattern
+- Rate limit: 120 connections / 60 seconds
+- Conclusion: application-layer auth required; server pushes no events without valid JWT
+
+### gift-card-shop-http-api.wolt.com — path probe (all nginx 404)
+Tried: /v1/cards, /v1/gift-cards, /v1/balance, /v1/redeem, /v2/cards, /health, /docs, /v1/products, /v1/catalog
+- Conclusion: nginx 404 — internal-only service
+
+### corporate.wolt.com JS bundle analysis — path extraction ✅ **FINDING WLT-010**
+Extracted from: https://corporate.wolt.com/main.3bc93bae9e64f0f9dfc1.js
+See WLT-010 for full path list.
+
+---
+
 ## WHAT HAS NOT BEEN TESTED (requires auth OR needs investigation)
 - Any endpoint requiring a valid JWT/session token
 - IDOR on order tracking (needs real purchaseId)

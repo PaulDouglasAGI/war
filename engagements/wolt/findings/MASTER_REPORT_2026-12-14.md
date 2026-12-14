@@ -361,6 +361,76 @@ Needs confirmed registered test account to validate.
 
 ---
 
+---
+
+### WLT-009: WebSocket Consumer Events Endpoint Accepts Unauthenticated Connections
+**Severity**: Low (P5 — information disclosure / design weakness)
+**Status**: Confirmed
+**Endpoint**: `wss://consumer-events.wolt.com/ws`
+
+**Summary**: The real-time consumer events WebSocket endpoint returns `HTTP 101 Switching Protocols` for any connection without requiring an auth token at the transport level. After connecting, the server waits for application-level messages. No events are pushed without valid auth (server ignores most messages silently), but the server responds to `{"cmd":"subscribe"}` with an RFC 6455 PING, confirming it processes subscription commands.
+
+**PoC** (Python):
+```python
+import socket, ssl, base64, hashlib, os, struct
+
+key = base64.b64encode(os.urandom(16)).decode()
+handshake = (
+    "GET /ws HTTP/1.1\r\n"
+    "Host: consumer-events.wolt.com\r\n"
+    "Upgrade: websocket\r\n"
+    "Connection: Upgrade\r\n"
+    f"Sec-WebSocket-Key: {key}\r\n"
+    "Sec-WebSocket-Version: 13\r\n"
+    "Origin: https://wolt.com\r\n\r\n"
+)
+ctx = ssl.create_default_context()
+sock = socket.create_connection(("consumer-events.wolt.com", 443), timeout=10)
+ssock = ctx.wrap_socket(sock, server_hostname="consumer-events.wolt.com")
+ssock.sendall(handshake.encode())
+# Returns: HTTP/1.1 101 Switching Protocols (without any auth token)
+```
+
+**Rate limit observed**: `x-ratelimit-limit: 120, 120;w=60`
+
+**Impact**: Low. Proper authentication appears to be enforced at the application layer (server pushes no events without valid JWT). However, the lack of transport-level auth means:
+- Server identity and protocol can be probed without credentials
+- Rate limit is 120 connections/60s, which could be used to understand the protocol
+- If auth tokens are obtained in future, this endpoint is immediately usable for event IDOR testing (subscribing to other users' delivery/order events)
+
+**Next step when auth obtained**: Test whether subscribing with one user's token leaks events from other user IDs.
+
+---
+
+### WLT-010: Corporate Portal JS Bundle Reveals Internal API Architecture and 7-Eleven Admin Endpoints
+**Severity**: Low (P5 — information disclosure)
+**Status**: Confirmed
+**Endpoint**: `GET https://corporate.wolt.com/main.3bc93bae9e64f0f9dfc1.js`
+
+**Summary**: The corporate portal (Wolt At Work admin portal) JS bundle reveals internal BFF route paths, including 7-Eleven-specific admin routes, user search endpoints, and OAuth2 flow details.
+
+**PoC**:
+```bash
+curl -s "https://corporate.wolt.com/main.3bc93bae9e64f0f9dfc1.js" | \
+  grep -oE '"(/[a-z0-9_/-]{3,60})"' | sort -u
+```
+
+**Notable paths disclosed**:
+- `/v1/opstools/users/search` — user search endpoint (potential PII oracle once authenticated)
+- `/v1/admin/seven-eleven/taskboard-zipcodes/delete` — 7-Eleven specific admin delete endpoint
+- `/v1/admin/seven-eleven/taskboard-zipcodes/upload` — 7-Eleven specific admin upload endpoint
+- `/v1/waw-api/corporates` — corporate account listing
+- `/v1/waw-api/user-permissions` — user permission management
+- `/v1/delivery-orders` — delivery order data
+- `/api/v3/kyb/registry-data` — KYB business registry data
+- `/portal-api/v1/invoice-management/finalize-reports` — invoice report finalization
+- `/oauth2/autologin`, `/oauth2/login-callback`, `/oauth2/logout-callback` — OAuth2 endpoints
+- `/v1/converse-token` — Converse messaging auth token endpoint
+
+**Impact**: Detailed internal API map useful for targeted attack when auth is obtained. The 7-Eleven-specific admin paths confirm that specific partner data is managed through this portal with UUIDs hardcoded in the frontend config (see WLT-006).
+
+---
+
 ## RECON / UNAUTHENTICATED DATA
 
 ### Public API Endpoints
