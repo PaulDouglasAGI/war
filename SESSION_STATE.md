@@ -43,12 +43,23 @@
 - All IDOR testing blocked until auth token obtained
 - Need to: register with real phone OR click email magic link OR use social login (Google/Apple/eMag)
 
+### DISCOVERED SUBDOMAINS/SERVICES (Session 2026-12-14)
+- `beta.wolt.com` — beta environment, HTTP Basic Auth protected (401) — DOCUMENT AS FINDING
+- `merchant.wolt.com` — Merchant portal (Next.js, no API found yet)
+- `courier.wolt.com` — Courier portal (redirects to language path)
+- `drive.wolt.com` — Wolt Drive B2B delivery (Next.js)
+- `status.wolt.com` — Status page (found reference to `explore.wolt.com`)
+- `explore.wolt.com` — Unknown purpose, discovered from status page (not yet probed)
+
 ### PENDING WOLT WORK
 1. Get auth token (phone/email/social)
 2. Test IDOR: order-tracking, user profiles, group orders, loyalty incentives
 3. Test account linking vulnerability (link social without verification)
 4. Test payment methods access
 5. Confirm WLT-001: Does captcha bypass actually send SMS? (needs phone number to verify)
+6. Probe `explore.wolt.com` — what is it?
+7. Probe merchant.wolt.com API backend more deeply
+8. Test `courier.wolt.com` for courier-specific vulnerabilities
 
 ---
 
