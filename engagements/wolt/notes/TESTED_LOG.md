@@ -245,6 +245,66 @@
 
 ---
 
+## NEW ENDPOINTS DISCOVERED THIS SESSION (2026-12-14)
+
+### Via woltEnv config from /email-login?universal=x
+Full list extracted. All probed at root — most return nginx 404 (internal-only).
+
+| Host | Root Response | Notes |
+|------|--------------|-------|
+| `consumer-api-experiment.wolt.com` | 404 root, 401 on /v1/user/me | Same auth behavior as consumer-api |
+| `plutos.wolt.com/public` | 404 | All paths 404 |
+| `payment-service.wolt.com` | 404 | |
+| `gatekeeper.wolt.com/v1/consumer` | 405 GET, 401 POST | POST with ApiKey → 401 |
+| `gatekeeper.wolt.com/v1/corporate_admin` | 405 GET, 401 POST | POST with ApiKey → 401 |
+| `prodinfo.wolt.com` | 404 | |
+| `corporate-service.wolt.com` | 404 all paths tried | |
+| `gift-card-shop-http-api.wolt.com` | 404 | |
+| `topup-service.wolt.com` | 000 (DNS fail) | |
+| `corporate.wolt.com` | 200 (React SPA) | All routes return SPA HTML |
+| `identity.wolt.com` | 200 (DoorDash identity login) | Serves DoorDash app-identity SPA |
+| `ops.wolt.com` | 200 (React SPA titled "OpsTools") | All routes return SPA HTML |
+
+### Via corporate portal window.__env base64 config
+| Host | Root Response | Notes |
+|------|--------------|-------|
+| `wolf.wolt.com` | 404 | |
+| `legitimizer.wolt.com` | nginx 404 | |
+| `daas-self-service-api.wolt.com` | nginx 404 | |
+| `merchant-payout-service.wolt.com` | nginx 404 | |
+| `daas-public-api.wolt.com` | nginx 404 all paths | |
+| `converse-api.wolt.com` | 404 all paths | Discovered in ops.wolt.com JS bundle |
+
+### beta.wolt.com /.well-known/ bypass
+- `/.well-known/security.txt` → 200 (no auth needed)
+- `/.well-known/apple-app-site-association` → 200 (no auth needed) ✅ **FINDING WLT-007**
+- `/.well-known/assetlinks.json` → 200 (no auth needed)
+- `/.well-known/openid-configuration` → 301 → 401 (redirect to Basic Auth page)
+- `/.well-known/jwks.json` → 301 → 401
+- All other paths: 401
+
+### authentication.wolt.com new endpoint
+- `POST /v1/wauth2/consumer-sms/login-methods {phone_number, operation_token, device_token (32-char exact)}` → 200 `{"login_methods":["email"],"phone_login_access_confirmation_required":false}` ✅ **FINDING WLT-008**
+  - device_token="" → error "Device token must contain exactly 32 characters"
+  - device_token=null → error "Device token must be a string"
+  - device_token UUID → error "Device token must contain exactly 32 characters"
+  - device_token="a1b2c3d4e5f67890a1b2c3d4e5f67890" (32 hex) → success
+  - Tested numbers: +358501234567, +358401234567, +15550000000, +441234567890 — ALL return same response
+  - Cannot confirm PII oracle without registered test account
+
+### corporate.wolt.com config extraction
+- `GET /` → React SPA with base64 window.__env containing full config ✅ **FINDING WLT-006**
+  - SEVEN_ELEVEN_CORPORATE_IDS: e3ebbc005b5b4247a988b0e6f941eeef (7-Eleven corporate ID)
+  - GATEKEEPER_API_KEY: Uyf4t2ie9Y1dWJDBjrmwmCdjsz9QFT21jU3WoAg1
+  - 7+ new internal service URLs
+
+### woltEnv config extraction
+- `GET /email-login?universal=x` → React page with inline woltEnv JSON ✅ **FINDING WLT-005**
+  - 25+ configuration values extracted
+  - All API endpoint URLs, analytics keys, payment gateway keys
+
+---
+
 ## WHAT HAS NOT BEEN TESTED (requires auth OR needs investigation)
 - Any endpoint requiring a valid JWT/session token
 - IDOR on order tracking (needs real purchaseId)

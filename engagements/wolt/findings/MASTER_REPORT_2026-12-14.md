@@ -20,15 +20,65 @@
 
 ## API Architecture (Discovered)
 
+**Source**: woltEnv config extracted from `/email-login?universal=x` page (see WLT-005) and corporate portal config (see WLT-006).
+
+### Consumer-Facing Services
 | Host | Purpose | Auth Required |
 |------|---------|--------------|
 | `restaurant-api.wolt.com` | Main backend API (venues, orders, user accounts) | Varies |
 | `authentication.wolt.com` | Auth service (wauth2 protocol, captcha, login) | None for auth endpoints |
 | `consumer-api.wolt.com` | Consumer profile, assortments | Yes for most |
+| `consumer-api-experiment.wolt.com` | WAF experiment consumer API (same responses as consumer-api) | Yes |
 | `unified-gateway.dashapi.com` | New API gateway (decisions, consents) | Varies |
 | `wolt.com` | Frontend + proxies: `/v1/country_list`, `/v1/geo_ip`, `/v1/geo_ip_approximate` | None |
-| `imageproxy.wolt.com` | Image proxy | None |
+| `imageproxy.wolt.com` | Image proxy (Express.js) | None |
 | `wolt-com-static-assets.wolt.com` | JS/CSS CDN | None |
+| `consumer-static-assets.wolt.com` | Consumer static assets CDN | None |
+| `consumer-events.wolt.com` | WebSocket real-time events (`wss://consumer-events.wolt.com/ws`) | Likely auth |
+
+### Payment Services
+| Host | Purpose | Auth Required |
+|------|---------|--------------|
+| `payment-service.wolt.com` | Payment processing | Yes |
+| `payment-processor.wolt.com` | Payment processor | Yes |
+| `plutos.wolt.com` | Cash offloading API (`/public` path exposed) | Yes |
+| `topup-service.wolt.com` | Wallet topup | Yes |
+| `payments-tips-service.wolt.com` | Tips processing | Yes |
+
+### B2B / Corporate Services
+| Host | Purpose | Auth Required |
+|------|---------|--------------|
+| `corporate-service.wolt.com` | B2B corporate backend | Yes |
+| `corporate.wolt.com` | At Work admin portal (React SPA) | Requires login |
+| `merchant-payout-service.wolt.com` | Merchant payout | Yes |
+| `gift-card-shop-http-api.wolt.com` | Gift card shop API | Yes |
+
+### Operations / Internal Services
+| Host | Purpose | Auth Required |
+|------|---------|--------------|
+| `ops.wolt.com` | Operations tools portal (React SPA, title "OpsTools") | Requires login |
+| `gatekeeper.wolt.com` | Analytics event gateway (POST-only) | ApiKey (exposed in frontend) |
+| `identity.wolt.com` | DoorDash identity service (DoorDash acquired Wolt 2022) | Yes |
+| `legitimizer.wolt.com` | KYC/fraud legitimizer service | Yes |
+| `wolf.wolt.com` | Internal service (purpose unknown) | Yes |
+| `converse-api.wolt.com` | Internal chat/messaging API | Yes |
+| `le-customer-interaction-service.wolt.com` | Customer interaction service | Yes |
+
+### Delivery / Drive Services
+| Host | Purpose | Auth Required |
+|------|---------|--------------|
+| `daas-public-api.wolt.com` | Drive delivery core API | Yes |
+| `daas-self-service-api.wolt.com` | Drive self-service API | Yes |
+| `drive.wolt.com` | Wolt Drive portal | Requires login |
+
+### Other
+| Host | Purpose | Auth Required |
+|------|---------|--------------|
+| `courier-api.wolt.com` | Courier operations API | Yes |
+| `tax-reporting-service.wolt.com` | Tax reporting | Yes |
+| `prodinfo.wolt.com` | Product info service | Yes |
+| `gatekeeper.wolt.com` | Analytics gateway | ApiKey |
+| `beta.wolt.com` | Beta/staging environment | HTTP Basic Auth (401) |
 
 ### Key Auth Endpoints (authentication.wolt.com)
 - `GET /v1/wauth2/consumer-sms/verification-delivery-methods` → HTTP 200 (public)
@@ -176,6 +226,138 @@ curl -s -X POST \
 **Summary**: `POST /v2/user` on `restaurant-api.wolt.com` accepts `email_token` parameter, returning error 109 "Error creating account" (vs error 108 "validation error" when `email_token` is absent). This confirms an email-only account creation path exists (magic link replaces SMS OTP).
 
 **Note**: This is likely intentional design. Magic link tokens are strong random values sent by email and not predictable. The endpoint itself is properly secured - it fails without a valid token.
+
+---
+
+---
+
+### WLT-005: Full Application Configuration Exposed via Email-Login Page
+**Severity**: Low-Medium (P4/P5 — information disclosure)
+**Status**: Confirmed
+**Endpoint**: `GET https://wolt.com/email-login?universal=<any_value>`
+
+**Summary**: The email login page embeds a full application configuration JSON (`window.woltEnv`) in its HTML that discloses all internal microservice URLs, analytics API keys, payment gateway public keys, OAuth client IDs, WAF JavaScript URL, and 3rd-party service configuration.
+
+**PoC**:
+```bash
+curl -s "https://wolt.com/email-login?universal=x" | \
+  python3 -c "
+import sys, json, re
+html = sys.stdin.read()
+m = re.search(r'id=\"woltEnv\">({[^<]+})', html)
+print(json.dumps(json.loads(m.group(1)), indent=2))
+"
+```
+
+**Disclosed endpoints (partial list)**:
+- `GIFT_CARD_API_ENDPOINT: https://gift-card-shop-http-api.wolt.com`
+- `COURIER_API_END_POINT: https://courier-api.wolt.com/workers-api`
+- `CORPORATE_SERVICE_API_ENDPOINT: https://corporate-service.wolt.com`
+- `PAYMENT_PROCESSOR_API_ENDPOINT: https://payment-processor.wolt.com`
+- `TOPUP_SERVICE_API_ENDPOINT: https://topup-service.wolt.com`
+- `PAYMENTS_CASH_OFFLOADING_SERVICE_API_ENDPOINT: https://plutos.wolt.com/public`
+- `LE_INTERACTION_SERVICE_API_ENDPOINT: https://le-customer-interaction-service.wolt.com`
+- `PEDREGAL_AUTH_SDK_IDENTITY_BASE_URL: https://identity.wolt.com`
+- `CONSUMER_EVENTS_SERVICE_END_POINT: wss://consumer-events.wolt.com/ws`
+
+**Disclosed keys (all appear to be public/publishable by design)**:
+- `ANALYTICS_API_PUBLIC_KEY: Uyf4t2ie9Y1dWJDBjrmwmCdjsz9QFT21jU3WoAg1`
+- `STRIPE_PUBLIC_KEY: pk_live_wrYxySoRLEyBmMRqpiZUtsJg00sjVMeYLw`
+- `RAVELIN_PK: publishable_key_live_dNOCjHtDxSNQP2BDZcJQxXnD6daGwLAk`
+- `VGS_VAULT_ID: tntgukbal4z`
+- `PUBLIC_GOOGLE_MAPS_KEY: AIzaSyAJL5ZS8bi_RiM1Vc0A_sW1kec_mnphQOI` (may need restriction check)
+- `AWS_WAF_SDK_URL: https://8dda1cf4aabb.edge.sdk.awswaf.com/8dda1cf4aabb/8ec615d8ac37/challenge.js`
+
+**Impact**: Provides a complete internal service map for further targeted testing. The AWS WAF SDK URL reveals the WAF JavaScript challenge URL useful for understanding bot protection. Keys appear to be publishable/client-facing and are not secret in isolation.
+
+---
+
+### WLT-006: Corporate Portal Config Exposes Internal IDs and Service Architecture
+**Severity**: Low (P5 — information disclosure)
+**Status**: Confirmed
+**Endpoint**: `GET https://corporate.wolt.com/` → `window.__env` base64-encoded JSON
+
+**Summary**: The Wolt At Work corporate portal embeds a base64-encoded configuration that reveals additional internal services and hardcodes a production corporate account ID for 7-Eleven.
+
+**PoC**:
+```bash
+curl -s "https://corporate.wolt.com/" | \
+  grep -o 'window.__env = "[^"]*"' | \
+  sed 's/window.__env = "//;s/"$//' | \
+  base64 -d | python3 -m json.tool
+```
+
+**Notable disclosures**:
+- `SEVEN_ELEVEN_CORPORATE_IDS: e3ebbc005b5b4247a988b0e6f941eeef` — 7-Eleven's internal Wolt corporate account UUID is hardcoded in client-side JS
+- `WOLF_API_URI: https://wolf.wolt.com` — previously unknown internal service
+- `LEGITIMIZER_API_URI: https://legitimizer.wolt.com` — KYC/fraud service
+- `OPS_TOOLS_URI: https://ops.wolt.com` — operations tools portal (returns 200 publicly)
+- `DAAS_SELF_SERVICE_API_URI: https://daas-self-service-api.wolt.com` — Drive self-service API
+- `MERCHANT_PAYOUT_URI: https://merchant-payout-service.wolt.com` — merchant payout service
+- `GATEKEEPER_URI: https://gatekeeper.wolt.com/v1/corporate_admin` — corporate admin analytics endpoint
+- `GATEKEEPER_API_KEY: Uyf4t2ie9Y1dWJDBjrmwmCdjsz9QFT21jU3WoAg1` — same analytics key
+
+**Impact**: The hardcoded 7-Eleven corporate ID could be combined with an authenticated endpoint to access or enumerate 7-Eleven's corporate Wolt order data. Requires auth to exploit directly.
+
+---
+
+### WLT-007: beta.wolt.com Well-Known Paths Bypass Basic Authentication
+**Severity**: Low (P5 — information disclosure)
+**Status**: Confirmed
+**Endpoint**: `GET https://beta.wolt.com/.well-known/{path}`
+
+**Summary**: Several `/.well-known/` paths on `beta.wolt.com` (which requires HTTP Basic Auth) are publicly accessible without credentials. These disclose app bundle identifiers and internal link patterns.
+
+**Accessible without auth**:
+```
+GET https://beta.wolt.com/.well-known/security.txt → HTTP 200
+GET https://beta.wolt.com/.well-known/apple-app-site-association → HTTP 200
+GET https://beta.wolt.com/.well-known/assetlinks.json → HTTP 200
+```
+
+**Blocked by Basic Auth**: all other paths including `/v1/pages/front`, `/sitemap.xml`, `/.well-known/openid-configuration` (follows redirect to Basic Auth page)
+
+**Notable disclosures from apple-app-site-association**:
+- App bundle IDs: `6GE6LAAR8V.com.woltapp.wolt`, `NMQRX9N7UT.com.woltapp.app.enterprise`, `6GE6LAAR8V.com.woltapp.wolt.nightly`
+- Magic link verification path: `{"#":"/email_verify/*"}` — reveals the email magic link fragment format
+- Universal link paths for group orders: `/group/*`, `/corporate-group/*`, `/at-work/invite/*`, `/meal-benefit/invite/*`
+
+---
+
+### WLT-008: Phone Number Login Methods Enumeration Endpoint
+**Severity**: Low-Medium (P4 — potential PII oracle, unconfirmed)
+**Status**: Partial — endpoint confirmed, PII oracle unconfirmed (requires registered test account)
+**Endpoint**: `POST https://authentication.wolt.com/v1/wauth2/consumer-sms/login-methods`
+
+**Summary**: An undocumented endpoint returns login methods associated with a phone number. Requires a 32-character `device_token`. All tested numbers return `{"login_methods":["email"],"phone_login_access_confirmation_required":false}`, but whether this response differs for registered vs. unregistered numbers cannot be confirmed without a test account.
+
+**PoC**:
+```bash
+# Step 1: Get operation_token
+LM_TOKEN=$(curl -s --cacert /root/.ccr/ca-bundle.crt \
+  -X POST \
+  -H "X-HackerOne-Research: goodgoodnobad" \
+  -H "Origin: https://wolt.com" \
+  -H "Content-Type: application/json" \
+  -d '{"phone_number":"+358501234567","operation":"consumer_sms_login_methods"}' \
+  "https://authentication.wolt.com/v1/captcha/site_key" | \
+  python3 -c "import sys,json; print(json.load(sys.stdin)['operation_token'])")
+
+# Step 2: Call login-methods (device_token MUST be exactly 32 chars)
+curl -s --cacert /root/.ccr/ca-bundle.crt \
+  -X POST \
+  -H "X-HackerOne-Research: goodgoodnobad" \
+  -H "Origin: https://wolt.com" \
+  -H "Content-Type: application/json" \
+  -d "{\"phone_number\":\"+358501234567\",\"operation_token\":\"${LM_TOKEN}\",\"device_token\":\"a1b2c3d4e5f67890a1b2c3d4e5f67890\"}" \
+  "https://authentication.wolt.com/v1/wauth2/consumer-sms/login-methods"
+# Returns: {"login_methods":["email"],"phone_login_access_confirmation_required":false}
+```
+
+**If a registered user's number returns `google`, `apple`, or `facebook` login methods**, this is a PII oracle that:
+1. Confirms phone number account registration
+2. Reveals what social platform the account is linked to
+Needs confirmed registered test account to validate.
 
 ---
 
