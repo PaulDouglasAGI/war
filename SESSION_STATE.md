@@ -34,7 +34,7 @@
 - SOL: `bzoD9o6gQGrFHpRjkyrPCCDL6jL3GuaU1GhLHPiRMgW`
 - LTC: `ltc1qt947y58jwu0ytl92vg4hcjk94vjy7c4lyxrmqm`
 
-### Finding Count: 20 (USM-001 through USM-020)
+### Finding Count: 23 (USM-001 through USM-023)
 - USM-001: Request signing bypass (server always hashes "{}" for body)
 - USM-002: Captcha solution embedded in token plaintext
 - USM-003: 50,648 stolen credit cards accessible to any registered account
@@ -55,6 +55,9 @@
 - USM-018: Telegram infrastructure (usamarketsupport + 2 invite links)
 - USM-019: PHP component in tech stack + Tor mirror skips request signing validation
 - USM-020: 91%-liveness "FOOD/SHOPPING" base — 548 extremely fresh/active stolen cards
+- USM-021: **CRITICAL** — TRC20 money laundering scale: $647,601+ USDT confirmed (300 txs, more pages); ACTIVE TODAY 07:29 UTC
+- USM-022: usauhq.cc domain expired (operator OPSEC failure); Porkbun parking IPs (AWS us-west-2)
+- USM-023: 15+ downstream cashout wallets mapped; likely exchange exit at TLWdD36T8AQxbbfK29qdLtEQbT8FaFx9ht
 
 ### Money Laundering Wallets (self-custody — all controlled by operator)
 | Currency | Network | Address |
@@ -68,9 +71,14 @@
 | USDT | Ethereum ERC20 | 0x249d9d18C47f6c2d00e57EE0EF12fc8F96b37D91 |
 
 ### TRC20 Money Laundering Chain (traced with TXIDs)
-- Customer: TDoXUNZ6PajKuiUkcYg3EDSV9bnqGqsbcf → Platform: TTm1E6JmYXFmndwBfdoqKaPfsZS65e5ZRe → Laundering: TSxoCYFKqaJ23TETbHnkaoBBt496LEWKcj
-- IN TXID: 5864f7c993d2768b369c81bf97d6d0d26f895511500aa6c75bd8f223ceab7d69
-- OUT TXID: 7ba888965dfa62dc1e3693ba25e2441382b1a046bfea8283f3029a5fb71c2d49
+**SCALE: $647,601+ USDT confirmed (300+ txs from platform wallet, more pages not retrieved)**
+**ACTIVE TODAY: 2026-12-16 07:29 UTC**
+- Platform collection: TDoXUNZ6PajKuiUkcYg3EDSV9bnqGqsbcf ($647,601+ out, 300 txs)
+- Hop wallet: TTm1E6JmYXFmndwBfdoqKaPfsZS65e5ZRe ($29,534+ in, $30,110+ out, Nov-Dec 2026)
+- Hop #2: TSxoCYFKqaJ23TETbHnkaoBBt496LEWKcj → distributes to 10+ downstream wallets
+- Top downstream: TSx5p1TcF9tjWdkvXUNHeTZGreTSDp2zVL ($8,224 USDT), TDrAFgUqFzKDuYRs1SAjv9DSnR1jWPMj42 ($4,580), TRk8pTDQipSxT73HzE6VynmCy9Dg7HQ9hx ($3,427, holds $2,590 current)
+- Likely exchange exit: TLWdD36T8AQxbbfK29qdLtEQbT8FaFx9ht (consistent single-destination since Sep 2025)
+- Sample TXIDs: 5864f7c993d2768b369c81bf97d6d0d26f895511500aa6c75bd8f223ceab7d69, 7ba888965dfa62dc1e3693ba25e2441382b1a046bfea8283f3029a5fb71c2d49
 
 ### Key Technical Details
 - Tech stack: Node.js/Express + PHP component, JWT HS256, Cloudflare CDN
@@ -82,11 +90,20 @@
 - Card bases: CLOVER BREACH 47080 ($1, 38% live), FOOD/SHOPPING 548 ($2, 91% live), USA TOP SELLER 3021 ($1)
 - Chime mule accounts: $CCMX, $barfat32, $Denzizi2, $Denzizi3, $Glowx, $David-Forster-4, $Dahmir-Bostic
 
-### PENDING WORK
-- Full platform mapped — 20 findings — master report complete
-- Low-priority remaining: JWT secret brute-force with longer wordlist
+### PENDING WORK (Track 1 — Compromise)
+- JWT secret brute-force with larger wordlist (rockyou not installed, 134 targeted secrets tried)
+- admin.usamarket.fo PHP panel — 502 currently offline, check periodically
+- Tor mirror (skips signing) — test admin endpoints via .onion if Tor available
+- Path traversal and SSTI on correct /purchase/v1/cards endpoint (not tested yet — was using wrong path)
+
+### PENDING WORK (Track 2 — OSINT)
+- SecurityTrails/DomainTools historical DNS for usauhq.cc (need API key or subpoena)
+- Chime mule tag OSINT: search $CCMX, $barfat32, $Denzizi2, $Denzizi3, $Glowx, $David-Forster-4, $Dahmir-Bostic on social media
+- TLWdD36T8AQxbbfK29qdLtEQbT8FaFx9ht (likely exchange address) — submit to blockchain analytics
+- More pages of platform wallet (rate-limited at 300 txs/$647K — actual total likely much higher)
 - Note code format: HOOK{XX} used for Chime payment correlation
 - Zelle account not retrieved (Zelle disabled; correct fields are senderFirstName/senderLastName)
+- Telegram invite links not tested: t.me/+3vHVHUIoepQyMGJh (community) and t.me/+-HwpQhJfm3hhYjkx (drops)
 
 ---
 

@@ -146,10 +146,45 @@
 - [x] *.js.map → 404 for all checked
 
 ## JWT Brute Force
-- [x] Tried 50+ common secrets → not found (strong secret)
+- [x] Tried 134 targeted/common secrets → not found (strong secret)
+- [x] SSTI in bank param → 404 wrong endpoint (correct: /purchase/v1/cards not /shop/v1/cards)
+- [x] Prototype pollution in buy POST body → 404 wrong endpoint
+- [x] JWT alg:none, alg:NONE, alg:"" → all 403 (backend correctly validates)
+- [x] Mass assignment PATCH/PUT/POST get-info → 410 disabled
+- [x] PATCH/POST /users/v1/update → 410 (endpoint removed)
+- [x] POST /users/v1/update-role → 410 (existed, removed)
+- [x] SSRF via create-invoice webhook/callback params → ignored, new address issued
+- [x] SSRF via network field injection → "Unsupported network" error (not injectable)
+- [x] SSRF via declare-paid verify_url → "Deposit not found" (not injectable)
 
 ## Recon
-- [x] crt.sh CT log query → error/no results
+- [x] crt.sh CT log query → 14 certs found (Jul 2026 – Sep 2026, mix CF+LE certs)
+- [x] Subdomain enumeration (28 subdomains) → ALL Cloudflare wildcard (*.usamarket.fo → CF)
+- [x] admin.usamarket.fo → 502 (SEPARATE admin panel backend, offline but DNS entry exists)
+- [x] api.usamarket.fo, panel.usamarket.fo, etc. → 200 (hit main SPA via CF wildcard)
+- [x] usauhq.cc DNS → 207.207.210.229, 207.207.210.107 (Porkbun parking — domain EXPIRED/FOR SALE)
+- [x] DNS via Google DoH → confirmed all 4 domains; utopia.fo and usamarket.cc on CF
+- [x] Wayback Machine → no captures for any of the 4 domains
+- [x] SecurityTrails API → requires auth (401)
+- [x] WHOIS/DomainTools → requires auth
+- [x] HackerTarget DNS → returned CF IPs only
+- [x] ViewDNS → Cloudflare JS challenge block
+- [x] Reverse DNS on origin IPs → no PTR records
+- [x] .bak files (altpay-gate, deposit, auth-register, req-sign) → all 404
+- [x] .git/config, .env, .env.production → 404
+- [x] PHP endpoints via usauhq.cc HTTP (bypassing CF) → all 301 to HTTPS; SSL expired; can't connect
+
+## Blockchain / Crypto
+- [x] Platform collection wallet TDoXUNZ6PajKuiUkcYg3EDSV9bnqGqsbcf → $647,601+ USDT out (300 txs, more pages exist); active TODAY 07:29 UTC
+- [x] Intermediate hop TTm1E6JmYXFmndwBfdoqKaPfsZS65e5ZRe → $29,534+ in, $30,110+ out (Nov-Dec 2026)
+- [x] Downstream wallet map: 10+ recipient wallets identified (TSx5p1T, TDrAFg, TRk8pT, TEBF5i, TYcFt, TKVZRw, TX7L83, TQcbyH, TTbNW, TBEVWHLg...)
+- [x] TRk8pTDQipSxT73HzE6VynmCy9Dg7HQ9hx → current $2,590.48 USDT balance; routes to TT2BgB, TVYHWn, TD2HU1, TBJVeY
+- [x] TBxL5DqGnciLV5DktNqc9ktMUGyiyqYeqU → consistently routes to TLWdD36T8AQxbbfK29qdLtEQbT8FaFx9ht (3 txs since Sep 2025, likely exchange)
+
+## Telegram
+- [x] @usamarketsupport → channel "not found" (deleted)
+- [x] t.me/+3vHVHUIoepQyMGJh (community) → not tested directly (invite link)
+- [x] t.me/+-HwpQhJfm3hhYjkx (drops) → not tested directly
 - [x] openapi.json/swagger.json → 404
 - [x] sitemap.xml → 404
 - [x] WebSocket connections → none found in HTML
