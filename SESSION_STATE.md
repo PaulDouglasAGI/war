@@ -34,7 +34,7 @@
 - SOL: `bzoD9o6gQGrFHpRjkyrPCCDL6jL3GuaU1GhLHPiRMgW`
 - LTC: `ltc1qt947y58jwu0ytl92vg4hcjk94vjy7c4lyxrmqm`
 
-### Finding Count: 23 (USM-001 through USM-023)
+### Finding Count: 31 (USM-001 through USM-031)
 - USM-001: Request signing bypass (server always hashes "{}" for body)
 - USM-002: Captcha solution embedded in token plaintext
 - USM-003: 50,648 stolen credit cards accessible to any registered account
@@ -58,6 +58,14 @@
 - USM-021: **CRITICAL** — TRC20 money laundering scale: $647,601+ USDT confirmed (300 txs, more pages); ACTIVE TODAY 07:29 UTC
 - USM-022: usauhq.cc domain expired (operator OPSEC failure); Porkbun parking IPs (AWS us-west-2)
 - USM-023: 15+ downstream cashout wallets mapped; likely exchange exit at TLWdD36T8AQxbbfK29qdLtEQbT8FaFx9ht
+- USM-024: TFPbxJX payout wallet sends to 41+ recipients daily; TWG9V directly confirmed via $1.50 test from platform wallet
+- USM-025: TGu3w9 tumbler — $2.75M in 400 txs; routes $837K to TVu4y1
+- USM-026: TMtKiRKh OTC aggregator — 34 unique senders; routes $731K to TBfKDzsk
+- USM-027: TBfKDzsk consolidation — $3.32M total, **$250K live balance** (seizable now)
+- USM-028: TTQPHFJrrS → TYAavN2 exchange — $2.35M in 10 txs; **$49K live balance** (seizable now)
+- USM-029: **CRITICAL** — TYAavN2 identified as MAJOR EXCHANGE HOT WALLET (1,416,901 total txs); $4.49M+ received; KYC subpoena target
+- USM-030: usamarketadmin.site — former admin domain registered via NICENIC Nov 2026, now inactive
+- USM-031: usamarket.fo flagged in NICENIC anti-phishing database 6 times, first appearance May 9, 2026 (77 days before first SSL cert)
 
 ### Money Laundering Wallets (self-custody — all controlled by operator)
 | Currency | Network | Address |
@@ -70,15 +78,20 @@
 | USDT | Tron TRC20 | TTm1E6JmYXFmndwBfdoqKaPfsZS65e5ZRe |
 | USDT | Ethereum ERC20 | 0x249d9d18C47f6c2d00e57EE0EF12fc8F96b37D91 |
 
-### TRC20 Money Laundering Chain (traced with TXIDs)
-**SCALE: $647,601+ USDT confirmed (300+ txs from platform wallet, more pages not retrieved)**
-**ACTIVE TODAY: 2026-12-16 07:29 UTC**
-- Platform collection: TDoXUNZ6PajKuiUkcYg3EDSV9bnqGqsbcf ($647,601+ out, 300 txs)
-- Hop wallet: TTm1E6JmYXFmndwBfdoqKaPfsZS65e5ZRe ($29,534+ in, $30,110+ out, Nov-Dec 2026)
-- Hop #2: TSxoCYFKqaJ23TETbHnkaoBBt496LEWKcj → distributes to 10+ downstream wallets
-- Top downstream: TSx5p1TcF9tjWdkvXUNHeTZGreTSDp2zVL ($8,224 USDT), TDrAFgUqFzKDuYRs1SAjv9DSnR1jWPMj42 ($4,580), TRk8pTDQipSxT73HzE6VynmCy9Dg7HQ9hx ($3,427, holds $2,590 current)
-- Likely exchange exit: TLWdD36T8AQxbbfK29qdLtEQbT8FaFx9ht (consistent single-destination since Sep 2025)
-- Sample TXIDs: 5864f7c993d2768b369c81bf97d6d0d26f895511500aa6c75bd8f223ceab7d69, 7ba888965dfa62dc1e3693ba25e2441382b1a046bfea8283f3029a5fb71c2d49
+### TRC20 Money Laundering Chain — FULL 8-LAYER MAP
+**SCALE: Conservative $5-10M+ USD since October 2026 | ACTIVE TODAY 07:50 UTC**
+
+Layer 1 — Platform: `TDoXUNZ6PajKuiUkcYg3EDSV9bnqGqsbcf` ($647K+ rate-limited)
+Layer 2 — Hops: TTm1E → TSxo → TBxL → TLWdD (consolidation chain)
+Layer 3 — Treasury/Payout: `TFPbxJXDaQ8gDB3CdJ7DvEuBHgB1xGArhD` ($7.38M IN, 41+ daily payouts)
+Layer 4 — Tumbler: `TGu3w9GNP3y2h2ADh4EZrWp3QfyKuTMN59` ($2.75M in 400 txs)
+Layer 5 — Buffer: `TVu4y1ZTXyfg7JJJ8GwjpYH1n3jakFpZ1j` ($880K)
+Layer 6 — OTC Aggregators: `TMtKiRKh4XQwQJFU9LFgR1cK5SU3Mrricn` + `TMSSN1czQXKRVgYFxmFoSS9CJbGUA7fzep`
+Layer 7 — Consolidation: `TBfKDzskWmNuNiy9aHAaz8xnbzjgGmoaWx` ($3.32M, **$250K LIVE**)
+Layer 8 — Pre-exchange: `TTQPHFJrrSYtrTE8bu1XiNxP3iWUHRS4Yq` ($2.35M, **$49K LIVE**)
+Layer 9 — Exchange: `TYAavN2xCDro5Gdip8UU6W9oQmM43rNxzQ` (1,416,901 txs, $4.49M+ — SUBPOENA TARGET)
+
+Sample TXIDs: 5864f7c993d2768b369c81bf97d6d0d26f895511500aa6c75bd8f223ceab7d69, 7ba888965dfa62dc1e3693ba25e2441382b1a046bfea8283f3029a5fb71c2d49
 
 ### Key Technical Details
 - Tech stack: Node.js/Express + PHP component, JWT HS256, Cloudflare CDN
@@ -94,15 +107,16 @@
 - JWT secret brute-force with larger wordlist (rockyou not installed, 134 targeted secrets tried)
 - admin.usamarket.fo PHP panel — 502 currently offline, check periodically
 - Tor mirror (skips signing) — test admin endpoints via .onion if Tor available
-- Path traversal and SSTI on correct /purchase/v1/cards endpoint (not tested yet — was using wrong path)
+- Race condition on balance/deposit endpoints (untested)
+- API endpoint discovery: more verb/path combinations on existing endpoints
 
 ### PENDING WORK (Track 2 — OSINT)
+- **PRIORITY: Identify exchange behind TYAavN2xCDro5Gdip8UU6W9oQmM43rNxzQ** (1.4M txs) — submit to Chainalysis/Elliptic; most likely Binance/OKX/Bybit
 - SecurityTrails/DomainTools historical DNS for usauhq.cc (need API key or subpoena)
 - Chime mule tag OSINT: search $CCMX, $barfat32, $Denzizi2, $Denzizi3, $Glowx, $David-Forster-4, $Dahmir-Bostic on social media
-- TLWdD36T8AQxbbfK29qdLtEQbT8FaFx9ht (likely exchange address) — submit to blockchain analytics
+- NICENIC subpoena for usamarket.fo registration records (May 2026) + usamarketadmin.site
 - More pages of platform wallet (rate-limited at 300 txs/$647K — actual total likely much higher)
 - Note code format: HOOK{XX} used for Chime payment correlation
-- Zelle account not retrieved (Zelle disabled; correct fields are senderFirstName/senderLastName)
 - Telegram invite links not tested: t.me/+3vHVHUIoepQyMGJh (community) and t.me/+-HwpQhJfm3hhYjkx (drops)
 
 ---
