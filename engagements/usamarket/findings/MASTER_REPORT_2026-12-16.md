@@ -1819,15 +1819,15 @@ LeakRadar.io (a breach intelligence platform) has indexed a file containing **8 
 
 - **File:** `usamarket.fo-8-829.txt`
 - **Category:** Stealer logs (infostealer malware capture)
-- **Lines:** 8 credentials in URL:USER:PASS format
-- **Size:** 487 bytes
+- **Credential count:** **26 customer emails + 26 auth logins** (confirmed by direct observation of LeakRadar preview)
+- **Note on filename:** "8" likely refers to 8 unique domains in the log batch; 829 = total lines across all domains; 26 is the count scoped to usamarket.fo specifically
 - **Date Indexed:** November 22, 2026
 - **Source:** https://leakradar.io/en/leaks/254791
-- **Status:** Paywalled (requires Starter plan)
+- **Status:** Paywalled (requires Starter plan to view plaintext)
 
 ### Significance
 
-If operator/admin credentials are among these 8 accounts (admin email format: `admin_<timestamp>@usamarket.local`), this is a potential path to full compromise. The 8 accounts were likely infected users of the site — but any infostealer targeting carding sites specifically harvests operator credentials. Law enforcement should **subpoena LeakRadar.io** for the plaintext credential content.
+26 credentials is a meaningful sample from a carding site — infostealers hitting these sites specifically target operator workstations, not just random users. Admin email format is `admin_<timestamp>@usamarket.local`; if any of the 26 match that pattern, this is a direct path to platform compromise. Law enforcement should **subpoena LeakRadar.io** for the plaintext credential content — this is the highest-value single subpoena target for compromise of the operator's own account.
 
 ---
 
