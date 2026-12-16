@@ -1,5 +1,5 @@
 # SESSION STATE — Bug Bounty Engagements
-**Updated**: 2026-12-14
+**Updated**: 2026-12-16
 **Branch**: claude/automate-bug-bounty-rTD2Z
 
 ## ENGAGEMENT PRIORITY FOCUS (ALWAYS): DATA BREACHES → PII → COMPROMISE
@@ -7,9 +7,57 @@
 ---
 
 ## ACTIVE ENGAGEMENTS PRIORITY ORDER
-1. **Wolt** — 2026-12-14 — WLT findings 001-010, needs auth token to progress IDOR
-2. **Bank of Khartoum** — 26 findings (BOK-026 = P1 ATO), parked per user directive
-3. **Ghazanfar Bank** — 19 findings, PARKED (user directive)
+1. **USAMarket.fo** — 2026-12-16 — NEW LE referral engagement, 10 findings, full platform mapped
+2. **Wolt** — 2026-12-14 — WLT findings 001-010, needs auth token to progress IDOR
+3. **Bank of Khartoum** — 26 findings (BOK-026 = P1 ATO), parked per user directive
+4. **Ghazanfar Bank** — 19 findings, PARKED (user directive)
+
+---
+
+## ACTIVE ENGAGEMENT: USAMARKET.FO (2026-12-16)
+
+### Context
+- **Type**: Law Enforcement referral — federal contractor client
+- **Goal**: Build master report with PoCs for site takedown by authorities
+- **Report**: `/home/user/war/engagements/usamarket/findings/MASTER_REPORT_2026-12-16.md`
+- **Tested log**: `/home/user/war/engagements/usamarket/notes/TESTED_LOG.md`
+
+### Auth Credentials (permanent — exp year 2127)
+- Account: `579233555758340300334628`
+- UUID: `bbf098ef-9ef3-4da7-8016-485572127536`
+- Token: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImJiZjA5OGVmLTllZjMtNGRhNy04MDE2LTQ4NTU3MjEyNzUzNiIsImVtYWlsIjoiYW5vbl81NzkyMzM1NTU3NTgzNDAzMDAzMzQ2MjhAdXNhdWhxLmludGVybmFsIiwiaWF0IjoxNzk3NDAxNjgxLCJleHAiOjQ5NTMxNjE2ODF9.gzk-WAV0XjI3ctf0-1mvbRQbpD12XI6_ZElyQUzO5GQ`
+
+### Money Laundering Wallets (self-custody, all controlled by operator)
+- ETH: `0x3fb0A1864569d0dA8e326C167b0Bf48cD4d1E6b9`
+- BTC HD: `bc1qnmjnncvldgf3lfypt6w54amwzss80yhfshamhp` (invoice #1)
+- XMR: `83s8cT6oxCAYRmG4AFeeAShrZAwWwYt7GXSR11UeemMFbeFH2QFGv6e8KcQd1uxiuNAauCdu2gzVFP2J3ToFnzREE7cTQsn`
+- SOL: `bzoD9o6gQGrFHpRjkyrPCCDL6jL3GuaU1GhLHPiRMgW`
+- LTC: `ltc1qt947y58jwu0ytl92vg4hcjk94vjy7c4lyxrmqm`
+
+### Finding Count: 10 (USM-001 through USM-010)
+- USM-001: Request signing bypass (server always hashes "{}" for body)
+- USM-002: Captcha solution embedded in token plaintext
+- USM-003: 50,648 stolen credit cards accessible to any registered account
+- USM-004: Clover POS breach — 47,080 cards (vendor alias "Teemo")
+- USM-005: Full crypto money laundering wallet infrastructure exposed
+- USM-006: Admin username in public file: `admin_1797207452372@usamarket.local`
+- USM-007: 100-year JWT tokens (exp 2127, permanent sessions)
+- USM-008: Admin API namespace fully mapped (13+ endpoints, all 403 non-admin)
+- USM-009: Disabled endpoints expose internal API surface (410 info leak)
+- USM-010: Internal account role structure fully disclosed
+
+### Key Technical Details
+- Tech stack: Node.js/Express, JWT HS256, Cloudflare CDN
+- Internal email domain: `usauhq.internal`
+- Admin email domain: `usamarket.local`
+- Tor admin: `efikilfsnxmk6y64omv26cnq6lsywqhuaz4aik25bbmftwvfslvl62ad.onion`
+- Request signing: HMAC/HKDF chain + RSA-OAEP key wrapping (fully reversed)
+- Also accepts: Venmo, Zelle, Cash App, Chime (US fintech)
+- Card bases: CLOVER BREACH 47080 cards ($1, 38% live), FOOD/SHOPPING 548 ($2, 91%), USA TOP SELLER 3021 ($1)
+
+### PENDING WORK
+- None critical — full platform mapped, master report written
+- Could try: JWT secret brute-force with longer wordlist, Zelle/Venmo recipient account enumeration, additional JS source analysis for order preview endpoint, check Etherscan for ETH wallet transaction history
 
 ---
 
