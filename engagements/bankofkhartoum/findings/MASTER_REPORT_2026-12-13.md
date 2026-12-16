@@ -1,7 +1,7 @@
 # Bank of Khartoum — Security Findings Report
 **Engagement**: Bank of Khartoum (`bankofkhartoum.com` + `bok-sd.com`)  
 **Date**: 2026-12-13  
-**Handle**: goodgoodnobad  
+**Handle**: paul_white  
 **Status**: ACTIVE — 26 findings documented (BOK-026 = CRITICAL P1 Account Takeover)  
 
 ---
@@ -354,7 +354,7 @@ curl -I "https://ib.bok-sd.com/mfmbs/BulkPaymentOtherBankSample.xlsx"
 **WAF bypass template**:
 ```bash
 curl -s --cacert /tmp/combined_ca.crt \
-  -H "X-HackerOne-Handle: goodgoodnobad" \
+  -H "X-HackerOne-Handle: paul_white" \
   -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" \
   -H "X-Forwarded-For: 192.168.1.1" \
   "https://ib.bok-sd.com/mfmbs/bok/"

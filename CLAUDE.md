@@ -38,19 +38,19 @@ These are the money-makers. Pursue relentlessly on every engagement:
 Every session should make progress toward at least one of these three. If stuck on compromise, pivot to breach hunting. If stuck on that, hunt PII exposure angles.
 
 ## GLOBAL RULES (apply to ALL work in this repo)
-- Handle: `goodgoodnobad` on ALL requests
-- **WOLT**: Use `-H "X-HackerOne-Research: goodgoodnobad"` (NOT X-HackerOne-Handle)
-- **BOK/Ghazanfar**: Use `-H "X-HackerOne-Handle: goodgoodnobad"`
+- Handle: `paul_white` on ALL requests
+- **WOLT**: Use `-H "X-HackerOne-Research: paul_white"` (NOT X-HackerOne-Handle)
+- **BOK/Ghazanfar**: Use `-H "X-HackerOne-Handle: paul_white"`
 - Always use: `--cacert /root/.ccr/ca-bundle.crt` on ALL curl commands
 - Branch: `claude/automate-bug-bounty-rTD2Z`
 - NO DoS/DDoS, NO social engineering, NO destructive writes without supervision
 - All findings confidential — HackerOne only
 
 ## ACTIVE ENGAGEMENTS (priority order)
-1. **Wolt** — `wolt.com` + API backends — ACTIVE (4 findings, WLT-001 captcha bypass confirmed)
-   - Header: `X-HackerOne-Research: goodgoodnobad`
+1. **Wolt** — `wolt.com` + API backends — ACTIVE (10 findings, WLT-001 captcha bypass confirmed)
+   - Header: `X-HackerOne-Research: paul_white`
    - Test user_id: `670fa3e9ead6e49d65cc3614`, venue_id: `670e7897e3c56dcc5b5a0989`
-   - H1 email: `goodgoodnobad@wearehackerone.com`
+   - H1 email: `paul_white@wearehackerone.com`
    - **BLOCKER**: Need auth token (phone/email/social) to test IDOR
 2. Bank of Khartoum — `bankofkhartoum.com` + `bok-sd.com` — PARKED per user directive (26 findings, BOK-026 P1 ATO)
 3. Ghazanfar Bank — `*.ghazanfarbank.com` — PARKED per user directive (19 findings)

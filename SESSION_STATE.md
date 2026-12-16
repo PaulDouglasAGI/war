@@ -17,10 +17,10 @@
 
 ### Scope
 - Target: `wolt.com` + API backends
-- Research header: `X-HackerOne-Research: goodgoodnobad`
+- Research header: `X-HackerOne-Research: paul_white`
 - Test user_id: `670fa3e9ead6e49d65cc3614`
 - Test venue_id: `670e7897e3c56dcc5b5a0989`
-- H1 email alias: `goodgoodnobad@wearehackerone.com`
+- H1 email alias: `paul_white@wearehackerone.com`
 - Report: `/home/user/war/engagements/wolt/findings/MASTER_REPORT_2026-12-14.md`
 - Tested log: `/home/user/war/engagements/wolt/notes/TESTED_LOG.md` ← DO NOT REPEAT ANYTHING IN HERE
 
