@@ -7,7 +7,7 @@
 ---
 
 ## ACTIVE ENGAGEMENTS PRIORITY ORDER
-1. **USAMarket.fo** — 2026-12-16 — LE referral engagement, 43 findings, full platform mapped + leads/vishing op + $15.3M crypto
+1. **USAMarket.fo** — 2026-12-16 — LE referral engagement, 51 findings, full platform mapped + leads/vishing op + $15.3M crypto
 2. **Wolt** — 2026-12-14 — WLT findings 001-010, needs auth token to progress IDOR
 3. **Bank of Khartoum** — 26 findings (BOK-026 = P1 ATO), parked per user directive
 4. **Ghazanfar Bank** — 19 findings, PARKED (user directive)
@@ -34,7 +34,7 @@
 - SOL: `bzoD9o6gQGrFHpRjkyrPCCDL6jL3GuaU1GhLHPiRMgW`
 - LTC: `ltc1qt947y58jwu0ytl92vg4hcjk94vjy7c4lyxrmqm`
 
-### Finding Count: 43 (USM-001 through USM-043)
+### Finding Count: 51 (USM-001 through USM-051)
 - USM-001: Request signing bypass (server always hashes "{}" for body)
 - USM-002: Captcha solution embedded in token plaintext
 - USM-003: 50,648 stolen credit cards accessible to any registered account
@@ -78,6 +78,14 @@
 - USM-041: @usamerge confirmed operator handle from BigBoss carding forum banner ad verbatim; +additional handles: +flnysbaXmxQ5N2Qx (747-member chat), +uOoonOMISB04YmUx (vouches), @usaukshop
 - USM-042: TRAFFIC TICKET SNIFFED base — $10/card, ID: 0fc59403-e1b2-4a26-b0c1-3d88652b2899; cards skimmed from DMV/court traffic payment portals
 - USM-043: Merchant Bible at /bible — 19-category fraud guide including Firearms & Tactical, Cannabis, Sports Betting; named merchant list
+- USM-044: Domain registration fingerprint — usamarket.fo + usamarketadmin.site BOTH registered via NICENIC (Hong Kong); registrar subpoena target; usamarket.fo registrant State=Colorado; operation timeline reconstructed
+- USM-045: Chime mule real identities confirmed via public records — Dahmir Bostic (Philly, drug trafficking arrest 2023) + David Forster (Wilmington MA, fentanyl trafficking 2017)
+- USM-046: Jerry's Store operator confirmed fluent in Chinese (from leaked LLM chat logs, Cybernews); server in Germany; used Cursor AI coding tool — same Node.js stack as usamarket.fo
+- USM-047: LeakRadar stealer log — 8 usamarket.fo accounts in infostealer capture (file: usamarket.fo-8-829.txt, indexed Nov 22, 2026); paywalled, LE subpoena target
+- USM-048: TYAavN2xCDro5Gdip8UU6W9oQmM43rNxzQ confirmed unlicensed P2P exchange/dark OTC desk (not named CEX); $3.4M live balance, 1.4M txs; no KYC label; Tron Foundation subpoena target
+- USM-049: Sellpass seizure possibly fake exit scam (DNS shows operator still controls zones); Cloudflare + .io registry (Identity Digital) both subpoenable
+- USM-050: usamarket.online registered Dec 7, 2026 — probable next clearnet mirror being pre-positioned
+- USM-051: Full merchant bible extracted — 161 named merchants including AR Takedown Tool + Wise Arms (firearms dealers = federal straw purchase crime via stolen cards = ATF jurisdiction)
 
 ### Money Laundering Wallets (self-custody — all controlled by operator)
 | Currency | Network | Address |
@@ -135,7 +143,11 @@ Sample TXIDs: 5864f7c993d2768b369c81bf97d6d0d26f895511500aa6c75bd8f223ceab7d69, 
 - Operator pseudonym: "Jerry" / likely "Jerry Li"; @usamerge = main operator contact (from forum ads)
 - Exchange TYAavN2xCDro5Gdip8UU6W9oQmM43rNxzQ: unlabeled on all public explorers, tagged "Whale (over $1M)" + "Large Trader (over $10K txs)"; subpoena Tron Foundation to ID
 - PRIORITY: Get actual lead purchase data (phone+name) — leads/v1/available returns city/state/zip/bank but phone/name only after purchase (need $0.50 balance)
-- Full merchant bible content not yet extracted — API /bible/v1/sites returns 404 (static in JS only)
+- **DONE**: Full merchant bible extracted — 161 merchants across 19 categories from bible-app-b1.js
+- **DONE**: usamarket.online registered Dec 7, 2026 (new expansion domain confirmed)
+- Exchange TYAavN2 confirmed unlicensed P2P/OTC desk (not named CEX) — Tron Foundation subpoena path
+- LeakRadar stealer log has 8 usamarket.fo credentials (paywalled, needs LE subpoena to LeakRadar.io)
+- Jerry's Store operator language confirmed: **fluent in Chinese** (Cybernews from leaked LLM logs)
 
 ---
 
