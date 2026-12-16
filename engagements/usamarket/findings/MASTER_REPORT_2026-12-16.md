@@ -62,6 +62,7 @@ This report documents technical findings, proof-of-concept access, payment infra
 | USM-033 | Admin API Architecture Fully Reversed from Client-Side Source | High | Recon/Auth Bypass |
 | USM-034 | Card Inventory Grows Daily — 51,671 Stolen Cards (Updated Count) | Critical | PII/Criminal |
 | USM-035 | Chime Money Mule Network — Real Operator Identities Exposed | High | Identity Intelligence |
+| USM-036 | Telegram Operator Intelligence — "Jerry" Alias + 11,266 Community Members | High | Identity Intelligence |
 
 ---
 
@@ -1296,6 +1297,66 @@ These are likely:
 3. Possibly **operator-controlled identities** (stolen IDs used to open fintech accounts)
 
 Each name + Chime handle is a subpoenable identity linked to criminal proceeds. Chime is a federally regulated bank and must comply with LE subpoenas.
+
+---
+
+## USM-036: Telegram Operator Intelligence — "Jerry" Alias + 11,266 Community Members
+
+**Severity:** High  
+**Category:** Operator Identity Intelligence
+
+### Description
+
+Detailed intelligence was gathered from the platform's Telegram infrastructure via public preview APIs, revealing operator pseudonyms, subscriber counts, and cross-platform handle connections.
+
+### Confirmed Telegram Channels
+
+| Handle | Name | Subscribers | Type |
+|---|---|---|---|
+| `+3vHVHUIoepQyMGJh` | "usamarket.fo [$1 cards]" | **11,266** | Private invite-only community |
+| `+-HwpQhJfm3hhYjkx` | "usamarket.fo [vouches & drops]" | **3,669** | Private invite-only drops/vouches |
+| `@usamarketfo` | "usamarket.fo usamarket.fo" | — | Public contact handle |
+| `@usamarketsupport` | "Jerry - Bump DMs" | — | Support operator handle |
+
+### Operator Alias: "Jerry"
+
+The support account `@usamarketsupport` uses the display name **"Jerry - Bump DMs"** — likely an operator pseudonym. Profile photo downloaded (320×320 JPEG, CDN-hosted, no EXIF metadata).
+
+**Cross-reference**: Telegram account `@jerry_usa` (display name: **"jerry li"**) exists as a separate but potentially linked account. The shared first name "Jerry" and handle pattern (`jerry` + `usa`) may indicate the operator's real surname is **Li**.
+
+### Community Channel Description
+
+`"dm @usamarketsupport vouches/help  do NOT give your account id to anyone besides support: @usamarketsupport"`
+
+This operational security warning to users reveals awareness of social engineering targeting their customer base.
+
+### Registered Vendor-Related Handles
+
+The vendor alias "Teemo" (seller of Clover breach data) has registered but inactive handles:
+- `@teemocards` — no content
+- `@teemomarket` — no content  
+- `@teemoshop` — no content
+
+### Admin Account Timestamp Intelligence
+
+The admin account `admin_1797207452372@usamarket.local` uses a millisecond UNIX timestamp:
+- **1797207452372 ms = 2026-12-14 00:17:32 UTC** — this admin account was created just 2 days before this investigation.
+- Suggests a recent admin account rotation (previous admin may have been compromised or left).
+
+### Bootstrap Endpoints (Tor-Accessible Only)
+
+The following setup/initialization endpoints exist on the Node.js backend but are gated as `ADMIN_WEBSITE_LIMITED` (accessible only via the Tor mirror):
+```
+POST /api/public/admin/v1/setup
+POST /api/public/admin/v1/bootstrap
+POST /api/public/admin/v1/init
+POST /api/public/admin/v1/create-admin
+POST /api/public/admin/v1/first-admin
+POST /api/public/admin/v1/admin-setup
+POST /api/public/admin/v1/install
+POST /api/public/admin/v1/configure
+```
+These endpoints may be callable with no auth check (or reduced auth) from the Tor mirror, potentially allowing admin account creation.
 
 ---
 

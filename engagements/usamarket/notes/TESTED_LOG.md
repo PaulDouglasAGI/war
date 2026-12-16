@@ -229,3 +229,78 @@
 - [x] /auth/security-deposit → HTML page, 200
 - [x] /account-review → HTML page, 200
 - [x] /api/app/auth/register → 404 (PHP proxy not active on main domain)
+
+## Admin JS Files Reversed — Extended (Session 2026-12-16)
+- [x] /assets/admin/views/orders-v19.js → 200, REVERSED: get-all-orders, orders/{id}/refund, orders/sync-live-checks
+- [x] /assets/admin/views/deposits-v19.js → 200, REVERSED: get-all-deposits, process-deposit
+- [x] /assets/admin/views/bases-v20.js → 200, REVERSED: bases/stock, bases, bases/{id}/enable|disable, flash-sale, double-deposit, analytics/base-revenue
+- [x] /assets/admin/views/analytics-v19.js → 200, REVERSED: analytics/chime-rotation, analytics/manual-destination-daily, analytics/deposits-by-method, analytics/hourly-slot-performance, /vouches/v1/admin/list
+- [x] /assets/admin/views/socials-admin.js → 200, REVERSED: socials/applications (ADMIN_WEBSITE_LIMITED), socials/applications/mark
+
+## Admin API Endpoints Tested — Extended (Session 2026-12-16)
+- [x] GET /api/public/admin/v1/get-all-users → 404 no GET route (endpoint is POST-only)
+- [x] GET /api/public/admin/v1/get-all-orders → 404 no GET route (endpoint is POST-only)
+- [x] GET /api/public/admin/v1/get-all-deposits → 403 "Access denied. Admins only."
+- [x] GET /api/public/admin/v1/bases/stock → 403 "Access denied. Admins only."
+- [x] GET /api/public/admin/v1/flash-sale → 403 "Access denied. Admins only."
+- [x] GET /api/public/admin/v1/analytics/chime-rotation → 403 "Access denied. Admins only."
+- [x] GET /api/public/admin/v1/analytics/manual-destination-daily → 403 "Access denied. Admins only."
+- [x] GET /api/public/admin/v1/analytics/deposits-by-method → 403 "Access denied. Admins only."
+- [x] GET /api/public/admin/v1/analytics/hourly-slot-performance → 403 "Access denied. Admins only."
+- [x] GET /api/public/admin/v1/analytics/base-revenue → 403 "Access denied. Admins only."
+- [x] GET /api/public/admin/v1/socials/applications → 403 ADMIN_WEBSITE_LIMITED
+- [x] GET /api/public/admin/v1/users/migration-stats → 403 "Access denied. Admin or Support role required."
+- [x] GET /api/public/admin/v1/double-deposit → 403 "Access denied. Admins only."
+- [x] GET /api/public/vouches/v1/admin/list?status=pending → 403 "Access denied. Admins only."
+
+## Admin Bypass Attempts — All Failed (Session 2026-12-16)
+- [x] X-Forwarded-Host: efikilfsnxmk6y64omv26cnq6lsywqhuaz4aik25bbmftwvfslvl62ad.onion → still ADMIN_WEBSITE_LIMITED
+- [x] X-Original-Host: <onion> → still ADMIN_WEBSITE_LIMITED
+- [x] X-Site-Channel: tor → still ADMIN_WEBSITE_LIMITED
+- [x] X-Onion-Location: <onion> → still ADMIN_WEBSITE_LIMITED
+- [x] Referer: http://<onion>/ → still ADMIN_WEBSITE_LIMITED
+- [x] Origin: http://<onion> → still ADMIN_WEBSITE_LIMITED
+- [x] X-User-Role: admin (GET /get-all-users) → 404 HTML (no GET route exists for this endpoint)
+- [x] X-Is-Admin: true → no effect
+- [x] Bootstrap setup endpoints (/setup, /bootstrap, /init, /create-admin, /first-admin, /admin-setup, /install, /configure) → ALL 403 ADMIN_WEBSITE_LIMITED (Tor-only)
+- [x] HTTP method override (POST with X-HTTP-Method-Override:GET on 410 endpoints) → still 410
+- [x] HTTP method override on 403 admin endpoints → no bypass
+
+## Namespace Discovery (Session 2026-12-16)
+- [x] /api/public/seller/v1/* → 404 no routes
+- [x] /api/public/support/v1/* → 404 no routes
+- [x] /api/public/social/v1/* → 404 no routes
+- [x] /api/public/payment/v1/* → 404 no routes
+- [x] /api/public/vendor/v1/* → 404 no routes
+- [x] /api/public/mod/v1/* → 404 no routes
+- [x] /api/public/moderator/v1/* → 404 no routes
+- [x] /api/public/staff/v1/* → 404 no routes
+- [x] /api/public/app/v1/* → 404 no routes
+- [x] /api/public/drops/v1/* → 404 no routes
+- [x] /api/public/logs/v1/all-purchases → 404 no route
+- [x] /api/public/logs/v1/recent → 404 no route
+- [x] /api/public/logs/v1/recent-purchases → 404 no route
+
+## Vouch System (Session 2026-12-16)
+- [x] POST /api/public/vouches/v1/submit → 400 "You must have purchased from this base to submit a vouch." (route exists, requires prior purchase)
+- [x] GET /api/public/vouches/v1/list → 200, returns public vouches for bases
+- [x] GET /api/public/vouches/v1/admin/list?status=pending → 403 "Admins only"
+- [x] POST /api/public/socials/v1/apply → 410 disabled
+- [x] POST /api/public/socials/v1/applications → 410 disabled
+- [x] GET /api/public/socials/v1/status → 410 disabled
+
+## Card API — Additional Fields (Session 2026-12-16)
+- [x] GET /api/public/purchase/v1/cards → new fields confirmed: propertyType (e.g. "House"), medianIncome (income bracket for ZIP code)
+- [x] GET /api/public/purchase/v1/cards (session 2) → 51,614-51,671 cards confirmed (fluctuates as cards sell/restock daily)
+
+## Telegram OSINT (Session 2026-12-16)
+- [x] t.me/+3vHVHUIoepQyMGJh → community channel "usamarket.fo [$1 cards]", 11,266 subscribers, private invite-only
+- [x] t.me/+-HwpQhJfm3hhYjkx → drops channel "usamarket.fo [vouches & drops]", 3,669 subscribers
+- [x] @usamarketsupport → display name "Jerry - Bump DMs" (operator pseudonym); profile photo downloaded (no EXIF)
+- [x] @usamarketfo → display name "usamarket.fo usamarket.fo" (official marketplace handle)
+- [x] @jerry_usa → display name "jerry li" (potential real identity of operator "Jerry")
+- [x] @teemocards → registered, no content (vendor alias)
+- [x] @teemomarket → registered, no content (vendor alias)
+- [x] @teemoshop → registered, no content (vendor alias)
+- [x] @usauhq → registered, redirects/inactive
+- [x] @usamarket → registered, inactive

@@ -7,7 +7,7 @@
 ---
 
 ## ACTIVE ENGAGEMENTS PRIORITY ORDER
-1. **USAMarket.fo** — 2026-12-16 — LE referral engagement, 35 findings, full platform mapped + admin panel architecture reversed
+1. **USAMarket.fo** — 2026-12-16 — LE referral engagement, 36 findings, full platform mapped + admin panel architecture reversed
 2. **Wolt** — 2026-12-14 — WLT findings 001-010, needs auth token to progress IDOR
 3. **Bank of Khartoum** — 26 findings (BOK-026 = P1 ATO), parked per user directive
 4. **Ghazanfar Bank** — 19 findings, PARKED (user directive)
@@ -34,7 +34,7 @@
 - SOL: `bzoD9o6gQGrFHpRjkyrPCCDL6jL3GuaU1GhLHPiRMgW`
 - LTC: `ltc1qt947y58jwu0ytl92vg4hcjk94vjy7c4lyxrmqm`
 
-### Finding Count: 35 (USM-001 through USM-035)
+### Finding Count: 36 (USM-001 through USM-036)
 - USM-001: Request signing bypass (server always hashes "{}" for body)
 - USM-002: Captcha solution embedded in token plaintext
 - USM-003: 50,648 stolen credit cards accessible to any registered account
@@ -70,6 +70,7 @@
 - USM-033: Admin API architecture fully reversed from client-side JS (admin-api-v19.js, users-v19.js, settings-admin.js) — 15+ admin endpoints mapped including set-user-role
 - USM-034: Card count updated — 51,671 stolen cards (was 50,648; active restocking confirmed)
 - USM-035: Chime mule network — $David-Forster-4 and $Dahmir-Bostic are real names, subpoenable identities linked to criminal proceeds
+- USM-036: Telegram intelligence — support operator @usamarketsupport = "Jerry - Bump DMs"; @jerry_usa = "jerry li" (potential real identity); community channel 11,266 subscribers; admin account created 2026-12-14 00:17:32 UTC
 
 ### Money Laundering Wallets (self-custody — all controlled by operator)
 | Currency | Network | Address |
@@ -124,7 +125,9 @@ Sample TXIDs: 5864f7c993d2768b369c81bf97d6d0d26f895511500aa6c75bd8f223ceab7d69, 
 - NICENIC subpoena for usamarket.fo registration records (May 2026) + usamarketadmin.site
 - More pages of platform wallet (rate-limited at 300 txs/$647K — actual total likely much higher)
 - Note code format: HOOK{XX} used for Chime payment correlation
-- Telegram invite links not tested: t.me/+3vHVHUIoepQyMGJh (community) and t.me/+-HwpQhJfm3hhYjkx (drops)
+- Operator pseudonym: "Jerry" (@usamarketsupport display name "Jerry - Bump DMs"); potential real surname "Li" (@jerry_usa = "jerry li")
+- Cross-reference "Jerry" + "jerry li" with carding forums (xss.is, exploit.in, breached etc.)
+- Identify exchange behind TYAavN2xCDro5Gdip8UU6W9oQmM43rNxzQ (1.4M txs) — most likely Binance/OKX/Bybit
 
 ---
 
