@@ -78,6 +78,7 @@ This report documents technical findings, proof-of-concept access, payment infra
 | USM-049 | Sellpass Seizure — Possibly Fake Exit Scam; Cloudflare + .io Registry Subpoenable | Medium | Operational Intelligence |
 | USM-050 | usamarket.online — New Expansion Domain Registered Dec 7, 2026 | Medium | Infrastructure Intelligence |
 | USM-051 | Full Merchant Bible — 161 Named Merchants, Firearms Dealers Confirmed | High | Criminal Evidence |
+| USM-052 | Buyer Credential Dump — 26 Plaintext Credentials, 12 Unique Buyer Identities | High | PII / Buyer Intelligence |
 
 ---
 
@@ -1993,6 +1994,88 @@ Full extraction of the platform's "Merchant Bible" at `/bible` reveals **161 nam
 ### Firearms Significance
 
 `AR Takedown Tool` and `Wise Arms` are licensed firearms dealers. Using stolen payment cards to purchase firearms constitutes a **federal straw purchase** crime (18 U.S.C. § 922(a)(6)) in addition to the underlying card fraud. ATF has jurisdiction in addition to Secret Service (financial crimes).
+
+---
+
+---
+
+## USM-052: Buyer Credential Dump — 26 Plaintext Credentials, 12 Unique Identities
+
+**Severity:** High  
+**Category:** PII / Buyer Intelligence
+
+### Description
+
+Full plaintext credential export purchased from LeakRadar.io (file: `usamarket.fo-8-829.txt`, 26 entries). All credentials captured by infostealer malware from buyer machines actively visiting usamarket.fo. Majority captured December 2026; 3 from December 15–16, 2026 (active infostealer running in real-time).
+
+### Full Credential Dump
+
+```
+http://usamarket.fo/auth/login:foster.courtney.y@gmail.com:Theresa1974!
+http://usamarket.fo/auth/login:nadeemmaliksahil@gmail.com:Covid1989@
+https://usamarket.fo/auth/login:houstonoscar434@gmail.com:Range96$
+http://usamarket.fo/auth/login:foster.courtney.y@gmail.com:SxT_+V3Ylvv%f
+http://usamarket.fo/auth/login:foster.courtney.y@gmail.com:0IalL1L-e*IW6
+http://usamarket.fo/auth/login:foster.courtney.y@gmail.com:0lAOokwx8Rt8b
+http://usamarket.fo:foster.courtney.y@gmail.com:CqhOLoQ7zUf@+
+https://usamarket.fo/auth/login:foster.courtney.y@gmail.com:N#U%JAdAz50L*
+https://usamarket.fo/auth/login:foster.courtney.y@gmail.com:y1R_Bj&D0H7zd
+https://usamarket.fo/auth/login:foster.courtney.y@gmail.com:K&m8O325tH^V4
+https://usamarket.fo/auth/login:foster.courtney.y@gmail.com:isnlk_35XM**_
+https://usamarket.fo/auth/login:foster.courtney.y@gmail.com:*none*
+http://usamarket.fo/auth/login:jadalachell91@gmail.com:Jl91941653Jl$$
+https://usamarket.fo/auth/login:aleemedwards0513@gmail.com:Oldorunknownversion.
+https://usamarket.fo/settings/change-password:password:Robika2010:Robika2010
+https://usamarket.fo/auth/login:padzpado6@gmail.com:Amantuan36
+http://usamarket.fo/auth/login:aleemedwards0513@gmail.com:Hef12ner
+https://usamarket.fo/settings/change-password:mastergrand84ak@gmail.com:4J*Lm!NZBB
+https://usamarket.fo/settings/change-password:password:0987654321@A#a:0987654321@A#a
+http://usamarket.fo/auth/login:exotix2320@gmail.com:Shiesty600
+https://usamarket.fo/auth/login:exo2320@my.com:Shiesty600
+https://usamarket.fo/auth/login:trippindrax17@gmail.com:Armyman11$
+https://usamarket.fo/auth/login:Ranik:Tech728311$
+https://usamarket.fo/auth/login:Ranik:Tech728130!
+https://usamarket.fo/auth/login:vamppypoo:gmail.com:Taffy00!!
+http://usamarket.fo/auth/login:vamppypoo@gmail.com:Taffy00!!
+```
+
+### 12 Unique Identities (Google Subpoena Targets)
+
+| Email / Username | Entries | Notes |
+|---|---|---|
+| `foster.courtney.y@gmail.com` | 10 | Most active buyer; 10 different passwords = password manager cycling. Surname "Foster" matches Chime mule "David Forster" — possible connection. |
+| `aleemedwards0513@gmail.com` | 2 | Two different passwords (`Oldorunknownversion.`, `Hef12ner`). Name: Aleem Edwards. |
+| `exotix2320@gmail.com` + `exo2320@my.com` | 2 | **Same password `Shiesty600` on both accounts** — password reuse. Same person, two email accounts. |
+| `vamppypoo@gmail.com` | 2 | Duplicate capture (http/https). Password: `Taffy00!!` |
+| `nadeemmaliksahil@gmail.com` | 1 | Name suggests South Asian origin (Nadeem Malik Sahil). |
+| `houstonoscar434@gmail.com` | 1 | Name suggests US buyer (Oscar Houston). |
+| `jadalachell91@gmail.com` | 1 | Password `Jl91941653Jl$$` contains "91" and "1653" — possible DOB indicator. |
+| `padzpado6@gmail.com` | 1 | — |
+| `mastergrand84ak@gmail.com` | 1 | Captured on `/settings/change-password`. New password: `4J*Lm!NZBB`. |
+| `trippindrax17@gmail.com` | 1 | Password `Armyman11$` — possible US military affiliation. |
+| `Ranik` (username, no email) | 2 | Two passwords (`Tech728311$`, `Tech728130!`). Handle "Ranik" — search carding forums. |
+| `vamppypoo` (username) | 1 | Same user as vamppypoo@gmail.com above. |
+
+### Additional Intelligence from Credential Format
+
+**`/settings/change-password` captures (lines 15, 18, 19):**
+- Infostealer captured active password-change sessions — these are users who were changing their passwords while infected
+- `0987654321@A#a` — unusual format; possibly a platform-generated account access code or PIN
+- `mastergrand84ak@gmail.com` new password `4J*Lm!NZBB` — fresh credential from a password change, still likely valid
+
+**Email login deliberately disabled:**
+- POST to `/api/public/users/v1/login` with email/password returns `{"error":true,"disabled":true,"message":"This API is disabled."}`
+- The endpoint exists but was turned off by the operator — likely disabled after noticing stealer exposure or as security hardening
+- The `/settings/change-password` endpoint remains ACTIVE (returns `"New password and confirm password are required"` — a live validation error, not disabled)
+
+### Law Enforcement Action Items
+
+1. **Google subpoena** on all 11 Gmail addresses → real names, phone numbers, IP login history, recovery contacts
+2. **`foster.courtney.y`** — prioritize; 10 entries indicates very active buyer; "Foster" surname warrants investigation against Chime mule "David Forster"
+3. **`trippindrax17@gmail.com`** — `Armyman11$` password suggests active/former US military; DOD/NCIS referral if confirmed
+4. **`Ranik`** — search BigBoss Carding, carder.su, ascarding.net for this handle
+5. **`exotix2320` / `exo2320@my.com`** — same password on two accounts = same person; `@my.com` lookup for subscriber info
+6. **Monitor LeakRadar entry** — add to monitoring for future additions; if operator's `@usamarket.local` credential ever appears, it enables immediate platform compromise
 
 ---
 
