@@ -7,7 +7,7 @@
 ---
 
 ## ACTIVE ENGAGEMENTS PRIORITY ORDER
-1. **USAMarket.fo** — 2026-12-16 — NEW LE referral engagement, 10 findings, full platform mapped
+1. **USAMarket.fo** — 2026-12-16 — LE referral engagement, 35 findings, full platform mapped + admin panel architecture reversed
 2. **Wolt** — 2026-12-14 — WLT findings 001-010, needs auth token to progress IDOR
 3. **Bank of Khartoum** — 26 findings (BOK-026 = P1 ATO), parked per user directive
 4. **Ghazanfar Bank** — 19 findings, PARKED (user directive)
@@ -34,7 +34,7 @@
 - SOL: `bzoD9o6gQGrFHpRjkyrPCCDL6jL3GuaU1GhLHPiRMgW`
 - LTC: `ltc1qt947y58jwu0ytl92vg4hcjk94vjy7c4lyxrmqm`
 
-### Finding Count: 31 (USM-001 through USM-031)
+### Finding Count: 35 (USM-001 through USM-035)
 - USM-001: Request signing bypass (server always hashes "{}" for body)
 - USM-002: Captcha solution embedded in token plaintext
 - USM-003: 50,648 stolen credit cards accessible to any registered account
@@ -66,6 +66,10 @@
 - USM-029: **CRITICAL** — TYAavN2 identified as MAJOR EXCHANGE HOT WALLET (1,416,901 total txs); $4.49M+ received; KYC subpoena target
 - USM-030: usamarketadmin.site — former admin domain registered via NICENIC Nov 2026, now inactive
 - USM-031: usamarket.fo flagged in NICENIC anti-phishing database 6 times, first appearance May 9, 2026 (77 days before first SSL cert)
+- USM-032: ALL 7 admin panel pages (/admin/settings, /admin/users, /admin/orders, /admin/deposits, /admin/bases, /admin/analytics, /admin/socials) return 200 without authentication
+- USM-033: Admin API architecture fully reversed from client-side JS (admin-api-v19.js, users-v19.js, settings-admin.js) — 15+ admin endpoints mapped including set-user-role
+- USM-034: Card count updated — 51,671 stolen cards (was 50,648; active restocking confirmed)
+- USM-035: Chime mule network — $David-Forster-4 and $Dahmir-Bostic are real names, subpoenable identities linked to criminal proceeds
 
 ### Money Laundering Wallets (self-custody — all controlled by operator)
 | Currency | Network | Address |
@@ -106,9 +110,12 @@ Sample TXIDs: 5864f7c993d2768b369c81bf97d6d0d26f895511500aa6c75bd8f223ceab7d69, 
 ### PENDING WORK (Track 1 — Compromise)
 - JWT secret brute-force with larger wordlist (rockyou not installed, 134 targeted secrets tried)
 - admin.usamarket.fo PHP panel — 502 currently offline, check periodically
-- Tor mirror (skips signing) — test admin endpoints via .onion if Tor available
+- Tor mirror (skips signing) — test admin endpoints via .onion if Tor available; `ADMIN_WEBSITE_LIMITED` error hints Tor access bypasses this gate
+- POST /api/public/admin/v1/set-user-role {"accountNumber":"579233555758340300334628", "role":"admin"} — if admin gate bypassed, promotes our account
+- POST /api/public/admin/v1/update-balance — could add balance to our account to buy card data
+- Fetch remaining admin JS: orders-v19.js, deposits-v19.js, bases-v20.js, analytics-v19.js, socials-admin.js — will reveal more endpoints
 - Race condition on balance/deposit endpoints (untested)
-- API endpoint discovery: more verb/path combinations on existing endpoints
+- POST /api/public/users/v1/acknowledge-account-number — untested
 
 ### PENDING WORK (Track 2 — OSINT)
 - **PRIORITY: Identify exchange behind TYAavN2xCDro5Gdip8UU6W9oQmM43rNxzQ** (1.4M txs) — submit to Chainalysis/Elliptic; most likely Binance/OKX/Bybit

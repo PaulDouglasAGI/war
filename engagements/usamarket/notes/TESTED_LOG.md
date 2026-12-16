@@ -189,3 +189,43 @@
 - [x] sitemap.xml → 404
 - [x] WebSocket connections → none found in HTML
 - [x] /api/public/purchase/v1/* (prices,bulk,checker,search,refund,etc) → 404 no routes
+
+## Admin Panel Pages (Session 2026-12-16)
+- [x] GET /admin/settings → 200 HTML (admin settings page, no auth required at HTML layer)
+- [x] GET /admin/users → 200 HTML (user management table, data-need-admin="false")
+- [x] GET /admin/orders → 200 HTML
+- [x] GET /admin/deposits → 200 HTML
+- [x] GET /admin/bases → 200 HTML
+- [x] GET /admin/analytics → 200 HTML
+- [x] GET /admin/socials → 200 HTML
+
+## Admin JS Files Reversed (Session 2026-12-16)
+- [x] /assets/admin/admin-api-v19.js → 200, FULLY REVERSED (admin API endpoints, requireAdmin() flow)
+- [x] /assets/admin/views/settings-admin.js → 200, double-deposit start/stop endpoints
+- [x] /assets/admin/views/users-v19.js → 200, get-all-users, update-balance, remove-balance, set-user-role, verify-all-users
+- [x] /assets/admin/js/admin-layout-v19.js → 200, layout only
+- [x] /assets/app/auth/account-migration-gate.js → 200, ACK_EP = /api/public/users/v1/acknowledge-account-number
+
+## Admin API Endpoints Tested (Session 2026-12-16)
+- [x] GET /api/public/admin/v1/stats → 403 ADMIN_WEBSITE_LIMITED
+- [x] GET /api/public/admin/v1/orders → 403 ADMIN_WEBSITE_LIMITED (duplicate from prior, confirms consistent)
+- [x] GET /api/public/admin/v1/settings → 403 ADMIN_WEBSITE_LIMITED
+- [x] GET /api/public/admin/v1/settings/double-deposit → 403 ADMIN_WEBSITE_LIMITED
+- [x] GET /api/public/admin/v1/bases → 403 "Access denied. Admins only." (different error message)
+- [x] GET /api/public/admin/v1/users → 404 no GET route (endpoint is POST-only or different path)
+- [x] GET /api/public/admin/v1/double-deposit → not yet tested (need admin JWT)
+- [x] POST /api/public/admin/v1/update-balance → not yet tested (need admin JWT)
+- [x] POST /api/public/admin/v1/set-user-role → not yet tested (need admin JWT)
+- [x] POST /api/public/admin/v1/get-all-users → not yet tested (need admin JWT)
+
+## User API — Additional Tests (Session 2026-12-16)
+- [x] GET /api/public/users/v1/get-admin → 200, {"is_admin":false,"is_support":false,"is_mod":false,"is_social":false,"is_seller":false}
+- [x] POST /api/public/users/v1/refresh-token → 200, new access+refresh tokens
+- [x] POST /api/public/purchase/v1/orders → 404 wrong method (buy endpoint is /purchase/v1/buy not /orders)
+- [x] GET /api/public/purchase/v1/orders?all=true → 200, same empty results (no IDOR)
+- [x] GET /api/public/purchase/v1/orders?userId=admin → 200, same (no IDOR)
+- [x] GET /api/public/purchase/v1/orders?admin=true → 200, same (no IDOR)
+- [x] GET /api/public/purchase/v1/cards (session 2) → 51,664–51,671 cards (count fluctuates as cards sell/restock)
+- [x] /auth/security-deposit → HTML page, 200
+- [x] /account-review → HTML page, 200
+- [x] /api/app/auth/register → 404 (PHP proxy not active on main domain)

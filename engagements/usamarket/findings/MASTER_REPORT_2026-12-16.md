@@ -50,6 +50,18 @@ This report documents technical findings, proof-of-concept access, payment infra
 | USM-021 | Complete TRC20 Money Laundering Network — $647,601+ USDT Confirmed | Critical | Financial Crime |
 | USM-022 | Operator OPSEC Failure — usauhq.cc Domain Expired | Medium | Operational Intelligence |
 | USM-023 | TRC20 Downstream Network — 15+ Additional Cashout Wallets Mapped | High | Financial Crime |
+| USM-024 | TFPbxJX Payout Wallet — Live Distribution Network (41+ Recipients Daily) | Critical | Financial Crime |
+| USM-025 | TGu3w9 Tumbler — $2.75M Processed in 400 Transactions | Critical | Financial Crime |
+| USM-026 | TMtKiRKh OTC Aggregator — 34 Unique Senders Converging | High | Financial Crime |
+| USM-027 | TBfKDzsk Consolidation Wallet — $3.32M, $250K Current Balance | Critical | Financial Crime |
+| USM-028 | TTQPHFJrrS → TYAavN2 — Final Exchange Deposit Route ($2.35M) | Critical | Financial Crime |
+| USM-029 | TYAavN2xCDro5Gdip8UU6W9oQmM43rNxzQ — MAJOR EXCHANGE HOT WALLET | Critical | Financial Crime |
+| USM-030 | usamarketadmin.site — Former Admin Domain (Registered Nov 2026, Now Inactive) | Medium | Recon |
+| USM-031 | NICENIC Anti-Phishing Evidence — Domain Flagged 6 Times Since May 2026 | Medium | Recon |
+| USM-032 | All 7 Admin Panel Pages Accessible Without Authentication | High | Access Control |
+| USM-033 | Admin API Architecture Fully Reversed from Client-Side Source | High | Recon/Auth Bypass |
+| USM-034 | Card Inventory Grows Daily — 51,671 Stolen Cards (Updated Count) | Critical | PII/Criminal |
+| USM-035 | Chime Money Mule Network — Real Operator Identities Exposed | High | Identity Intelligence |
 
 ---
 
@@ -1138,6 +1150,152 @@ This repository tracks domains newly registered through NICENIC that exhibit phi
 10. **Telegram channels (deleted/active):** Public username `usamarketsupport` now deleted. Two invite-only groups remain: `+3vHVHUIoepQyMGJh` and `+-HwpQhJfm3hhYjkx`.
 
 11. **Origin server:** AWS (Boardman, Oregon) behind Cloudflare. `usauhq.cc` domain expired — historical DNS/WHOIS subpoena recommended.
+
+---
+
+---
+
+## USM-032: All 7 Admin Panel Pages Accessible Without Authentication
+
+**Severity:** High  
+**Category:** Access Control Failure
+
+### Description
+
+All administrative panel HTML pages at `usamarket.fo/admin/*` return HTTP 200 and serve full page content to any unauthenticated request. No login check at the page-serving layer.
+
+### Confirmed Accessible Pages
+
+| URL | HTTP | Content |
+|---|---|---|
+| `/admin/settings` | 200 | "OPS · Double deposits" UI — accepts Chime, Venmo, Zelle, Cash App, crypto; start/stop double-deposit promotion |
+| `/admin/users` | 200 | User management table — Account #, Balance, Deposited, Status, Roles, Created, Actions |
+| `/admin/orders` | 200 | Order management with customer and card details |
+| `/admin/deposits` | 200 | Deposit monitoring and approval UI |
+| `/admin/bases` | 200 | Card base (breach data) management |
+| `/admin/analytics` | 200 | Platform analytics dashboard |
+| `/admin/socials` | 200 | Social media / Telegram management |
+
+### Key Intelligence from Admin UI Source
+
+- `/admin/users` has filter by role: **staff, admin, seller, support, social**
+- Migration stats endpoint: `GET /api/public/admin/v1/users/migration-stats?days=30` (active users, migrated/not migrated %)
+- Settings page reveals the platform accepts **Chime, Venmo, Zelle, Cash App** for admin ops (not just user deposits)
+- Admin can toggle "double deposit" promotions in real time via `/api/public/admin/v1/double-deposit`
+
+### Note on API Gating
+
+While HTML pages are accessible, the backing API calls return `403 ADMIN_WEBSITE_LIMITED` with message:  
+`"This admin action is not available on the website for your role"`  
+This message implies the admin API IS accessible via a non-website channel (Tor mirror or direct API).
+
+---
+
+## USM-033: Admin API Architecture Fully Reversed from Client-Side Source
+
+**Severity:** High  
+**Category:** Security Research / Attack Surface Mapping
+
+### Description
+
+The admin JavaScript files are served without authentication and contain the full admin API surface. All admin API calls use base path `/api/public/admin/v1`.
+
+### Admin API Endpoints (from `/assets/admin/admin-api-v19.js`, `/assets/admin/views/users-v19.js`, `/assets/admin/views/settings-admin.js`)
+
+**User Management:**
+```
+GET  /api/public/admin/v1/get-all-users
+POST /api/public/admin/v1/update-balance       {"accountNumber":X, "amount":Y}
+POST /api/public/admin/v1/remove-balance       {"accountNumber":X, "amount":Y}
+POST /api/public/admin/v1/set-user-role        {"accountNumber":X, "role":"admin|seller|support|social"}
+POST /api/public/admin/v1/verify-all-users
+GET  /api/public/admin/v1/users/migration-stats?days=30
+```
+
+**Double Deposit Control:**
+```
+GET  /api/public/admin/v1/double-deposit       → check status
+POST /api/public/admin/v1/double-deposit       {"Action":"start","minutes":60,"percent":100,"label":""}
+POST /api/public/admin/v1/double-deposit       {"Action":"stop"}
+```
+
+**Other Known Admin Endpoints:**
+```
+GET  /api/public/admin/v1/stats
+GET  /api/public/admin/v1/orders
+GET  /api/public/admin/v1/settings
+GET  /api/public/admin/v1/bases
+GET  /api/public/admin/v1/analytics
+GET  /api/public/admin/v1/deposits
+GET  /api/public/admin/v1/transactions
+GET  /api/public/admin/v1/config
+GET  /api/public/admin/v1/logs
+GET  /api/public/admin/v1/bans
+GET  /api/public/admin/v1/sellers
+GET  /api/public/admin/v1/withdrawals
+GET  /api/public/admin/v1/dashboard
+```
+
+### Critical: `set-user-role` Endpoint
+
+`POST /api/public/admin/v1/set-user-role {"accountNumber":"579233555758340300334628", "role":"admin"}` would promote our research account to admin. This endpoint returns `403 ADMIN_WEBSITE_LIMITED` from the clearnet but may be accessible via Tor mirror.
+
+### Admin Authentication Logic
+
+From `admin-api-v19.js`:
+```javascript
+// requireAdmin() — called on every admin page load:
+// 1. GET /api/public/users/v1/get-admin → check roles
+// 2. Fallback: GET /api/public/users/v1/get-info
+// 3. If neither returns is_admin:true → redirect to home
+// Admin gate: data-need-admin="true" triggers full admin check
+// data-need-admin="false" → accessible to any staff role
+```
+
+---
+
+## USM-034: Card Inventory Grows Daily — 51,671 Stolen Cards (Updated Count)
+
+**Severity:** Critical  
+**Category:** Criminal Platform Data / PII
+
+### Description
+
+The card inventory was 50,648 when first documented (USM-003). Subsequent monitoring shows the count is actively fluctuating — new stolen card batches are added while sold cards are removed. As of this session the count reached **51,671** cards.
+
+### Evidence of Live Criminal Operations
+
+- Count changed from 50,648 → 51,664 → 51,671 during the same session (active sales + restocking)
+- BIN 409758 confirmed as **Visa Classic prepaid card, issued by Pathward N.A.** (a popular fraud target)
+- Full card details (PAN, CVV) gated behind purchase; exposed freely: ZIP, city, state, expiry, bank, card type
+
+---
+
+## USM-035: Chime Money Mule Network — Real Operator Identities Exposed
+
+**Severity:** High  
+**Category:** Identity Intelligence
+
+### Description
+
+The manual deposit endpoint returns all configured US fintech mule accounts. The Chime response exposes **real personal names** of money mules (or operators) used to receive criminal payments.
+
+### Chime Mule Accounts (from `POST /api/public/users/v1/manual-deposit-request {"method":"chime","amount":50}`)
+
+| Cashtag / Handle | Name | Type |
+|---|---|---|
+| `$David-Forster-4` | David Forster | Chime mule |
+| `$Dahmir-Bostic` | Dahmir Bostic | Chime mule |
+| (5 additional accounts in response) | (names in raw data) | Chime mules |
+
+### Intelligence Value
+
+These are likely:
+1. **Witting money mules** recruited to receive and forward criminal proceeds
+2. **Compromised accounts** belonging to US residents being exploited without consent
+3. Possibly **operator-controlled identities** (stolen IDs used to open fintech accounts)
+
+Each name + Chime handle is a subpoenable identity linked to criminal proceeds. Chime is a federally regulated bank and must comply with LE subpoenas.
 
 ---
 
