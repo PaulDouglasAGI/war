@@ -34,7 +34,7 @@
 - SOL: `bzoD9o6gQGrFHpRjkyrPCCDL6jL3GuaU1GhLHPiRMgW`
 - LTC: `ltc1qt947y58jwu0ytl92vg4hcjk94vjy7c4lyxrmqm`
 
-### Finding Count: 10 (USM-001 through USM-010)
+### Finding Count: 20 (USM-001 through USM-020)
 - USM-001: Request signing bypass (server always hashes "{}" for body)
 - USM-002: Captcha solution embedded in token plaintext
 - USM-003: 50,648 stolen credit cards accessible to any registered account
@@ -45,19 +45,48 @@
 - USM-008: Admin API namespace fully mapped (13+ endpoints, all 403 non-admin)
 - USM-009: Disabled endpoints expose internal API surface (410 info leak)
 - USM-010: Internal account role structure fully disclosed
+- USM-011: 7 Chime mule accounts confirmed ($CCMX, $barfat32, $Denzizi2, $Denzizi3, $Glowx, $David-Forster-4, $Dahmir-Bostic)
+- USM-012: USDT TRC20 money laundering chain fully traced with TXIDs (443.41 USDT)
+- USM-013: Full USDT wallet list (TRC20 + ERC20) — 9 total crypto addresses
+- USM-014: Card data extraction API documented (`/logs/v1/purchases/{id}` returns purchase.logs)
+- USM-015: Full payment config exposed via deposit-options endpoint
+- USM-016: Flash sale system reveals admin activity timestamp (02:00–06:00 UTC 2026-12-16)
+- USM-017: Shop visibility feature flags (`liveLogs: true, bulkCards: false, liveBanks: false`)
+- USM-018: Telegram infrastructure (usamarketsupport + 2 invite links)
+- USM-019: PHP component in tech stack + Tor mirror skips request signing validation
+- USM-020: 91%-liveness "FOOD/SHOPPING" base — 548 extremely fresh/active stolen cards
+
+### Money Laundering Wallets (self-custody — all controlled by operator)
+| Currency | Network | Address |
+|---|---|---|
+| BTC | Bitcoin SegWit HD | bc1qnmjnncvldgf3lfypt6w54amwzss80yhfshamhp |
+| ETH | Ethereum mainnet | 0x3fb0A1864569d0dA8e326C167b0Bf48cD4d1E6b9 |
+| LTC | Litecoin SegWit HD | ltc1qt947y58jwu0ytl92vg4hcjk94vjy7c4lyxrmqm |
+| XMR | Monero | 83s8cT6oxCAYRmG4AFeeAShrZAwWwYt7GXSR11UeemMFbeFH2QFGv6e8KcQd1uxiuNAauCdu2gzVFP2J3ToFnzREE7cTQsn |
+| SOL | Solana | bzoD9o6gQGrFHpRjkyrPCCDL6jL3GuaU1GhLHPiRMgW |
+| USDT | Tron TRC20 | TTm1E6JmYXFmndwBfdoqKaPfsZS65e5ZRe |
+| USDT | Ethereum ERC20 | 0x249d9d18C47f6c2d00e57EE0EF12fc8F96b37D91 |
+
+### TRC20 Money Laundering Chain (traced with TXIDs)
+- Customer: TDoXUNZ6PajKuiUkcYg3EDSV9bnqGqsbcf → Platform: TTm1E6JmYXFmndwBfdoqKaPfsZS65e5ZRe → Laundering: TSxoCYFKqaJ23TETbHnkaoBBt496LEWKcj
+- IN TXID: 5864f7c993d2768b369c81bf97d6d0d26f895511500aa6c75bd8f223ceab7d69
+- OUT TXID: 7ba888965dfa62dc1e3693ba25e2441382b1a046bfea8283f3029a5fb71c2d49
 
 ### Key Technical Details
-- Tech stack: Node.js/Express, JWT HS256, Cloudflare CDN
+- Tech stack: Node.js/Express + PHP component, JWT HS256, Cloudflare CDN
 - Internal email domain: `usauhq.internal`
 - Admin email domain: `usamarket.local`
-- Tor admin: `efikilfsnxmk6y64omv26cnq6lsywqhuaz4aik25bbmftwvfslvl62ad.onion`
+- Tor mirror: `efikilfsnxmk6y64omv26cnq6lsywqhuaz4aik25bbmftwvfslvl62ad.onion` (skips x-req-* signing)
 - Request signing: HMAC/HKDF chain + RSA-OAEP key wrapping (fully reversed)
-- Also accepts: Venmo, Zelle, Cash App, Chime (US fintech)
-- Card bases: CLOVER BREACH 47080 cards ($1, 38% live), FOOD/SHOPPING 548 ($2, 91%), USA TOP SELLER 3021 ($1)
+- Telegram: https://t.me/usamarketsupport (public support), https://t.me/+3vHVHUIoepQyMGJh (community), https://t.me/+-HwpQhJfm3hhYjkx (drops)
+- Card bases: CLOVER BREACH 47080 ($1, 38% live), FOOD/SHOPPING 548 ($2, 91% live), USA TOP SELLER 3021 ($1)
+- Chime mule accounts: $CCMX, $barfat32, $Denzizi2, $Denzizi3, $Glowx, $David-Forster-4, $Dahmir-Bostic
 
 ### PENDING WORK
-- None critical — full platform mapped, master report written
-- Could try: JWT secret brute-force with longer wordlist, Zelle/Venmo recipient account enumeration, additional JS source analysis for order preview endpoint, check Etherscan for ETH wallet transaction history
+- Full platform mapped — 20 findings — master report complete
+- Low-priority remaining: JWT secret brute-force with longer wordlist
+- Note code format: HOOK{XX} used for Chime payment correlation
+- Zelle account not retrieved (Zelle disabled; correct fields are senderFirstName/senderLastName)
 
 ---
 

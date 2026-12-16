@@ -93,6 +93,55 @@
 - [x] /assets/app/views/cards-shop-binsfix.js?v=evilbotd2 → buy endpoint schema
 - [x] /assets/app/js/shop-chrome-adm8.js?v=socialnav1 → get-admin, /admin/analytics
 
+## Logs / Card Delivery
+- [x] GET /api/public/logs/v1/purchases → 200, empty (account-scoped, 0 purchases)
+- [x] GET /api/public/logs/v1/purchases?all=true → 200, same (no global access)
+- [x] GET /api/public/logs/v1/purchases?live=true → 200, same
+- [x] GET /api/public/logs/v1/purchases/{uuid} → 404 "Purchase not found" (route exists, UUID-based IDOR surface)
+- [x] GET /api/public/of/v1/purchases → 410 disabled
+- [x] GET /api/public/of/v1/* (orders, stats, listings, cards) → 410 all disabled
+
+## Payment Infrastructure
+- [x] POST /api/public/users/v1/manual-deposit-request {"method":"chime"} → 201, all 7 mule accounts + HOOK note
+- [x] POST /api/public/users/v1/manual-deposit-request {"method":"venmo"} → 400 disabled
+- [x] POST /api/public/users/v1/manual-deposit-request {"method":"zelle",...} → 400 disabled (even with senderFirstName/senderLastName)
+- [x] POST /api/public/users/v1/manual-deposit-request {"method":"cashapp"} → 400 disabled
+- [x] POST /api/public/users/v1/manual-deposit-request {"method":"applepay"} → 400 (not a valid method)
+- [x] GET /api/public/users/v1/deposit-options → 200, full payment config (all methods, fees, accounts)
+- [x] GET /api/public/users/v1/currencies → 200, full crypto currency config
+- [x] POST /api/public/users/v1/create-invoice USDT/TRC20 → 201 TTm1E6JmYXFmndwBfdoqKaPfsZS65e5ZRe
+- [x] POST /api/public/users/v1/create-invoice USDT/ERC20 → 201 0x249d9d18C47f6c2d00e57EE0EF12fc8F96b37D91
+- [x] POST /api/public/users/v1/declare-paid {"deposit_id":"..."} → 200, triggers 10-min blockchain poll
+- [x] GET /api/public/users/v1/deposit-status/{id} → 410 disabled
+- [x] GET /api/public/users/v1/invoice/{id} → 410 disabled
+- [x] GET /api/public/users/v1/cancel-manual-deposit → 410 disabled
+
+## Profile (more)
+- [x] GET /api/public/users/v1/me → 410 disabled
+- [x] GET /api/public/users/v1/balance,account,stats,info → 410 all disabled
+- [x] GET /api/public/users/v1/shop-visibility → 200, {"bulkCards":false,"liveBanks":false,"liveLogs":true}
+- [x] GET /api/public/users/v1/notifications,announcements,review-status → 410 all disabled
+- [x] GET /api/public/users/v1/night-owl,nightowl,promo → 410 all disabled
+- [x] GET /api/public/users/v1/coupon,voucher,referral,affiliate → 410 all disabled
+- [x] GET /api/public/users/v1/2fa,mfa,totp,security → 410 all disabled
+- [x] GET /api/public/users/v1/tickets,ticket,social,socials → 410 all disabled
+
+## Static Data Files
+- [x] GET /assets/app/data/flash-sale.json → 200, promo data (50% off, ran 02:00–04:00 UTC 2026-12-16)
+- [x] GET /assets/app/data/night-owl.json → 404
+- [x] GET /assets/app/data/config.json → 404
+- [x] GET /assets/app/data/settings.json → 404
+
+## JS Files
+- [x] /assets/app/app.js?v=noauthdrops1 → FULLY REVERSED, reveals PHP component, shop-visibility, Telegram support URL
+- [x] /assets/app/js/altpay-gate.js?v=noauthdrops1 → stub only, "__ALTPAY_GATE_DISABLED = true"
+- [x] /assets/app/views/orders.js?v=noauthdrops1 → card extraction logic, fetchAllPages for logs
+
+## On-Chain Intelligence (Tron/TRC20)
+- [x] TTm1E6JmYXFmndwBfdoqKaPfsZS65e5ZRe → 2 TRC20 txs, 443.41 USDT in then out to TSxoCYFKqaJ23TETbHnkaoBBt496LEWKcj
+- [x] Source wallet TDoXUNZ6PajKuiUkcYg3EDSV9bnqGqsbcf → platform wallet (customer payment)
+- [x] Destination TSxoCYFKqaJ23TETbHnkaoBBt496LEWKcj → laundering hop (full address confirmed)
+
 ## Source Maps
 - [x] *.js.map → 404 for all checked
 
@@ -103,3 +152,5 @@
 - [x] crt.sh CT log query → error/no results
 - [x] openapi.json/swagger.json → 404
 - [x] sitemap.xml → 404
+- [x] WebSocket connections → none found in HTML
+- [x] /api/public/purchase/v1/* (prices,bulk,checker,search,refund,etc) → 404 no routes
