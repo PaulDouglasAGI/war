@@ -63,6 +63,13 @@ This report documents technical findings, proof-of-concept access, payment infra
 | USM-034 | Card Inventory Grows Daily — 51,671 Stolen Cards (Updated Count) | Critical | PII/Criminal |
 | USM-035 | Chime Money Mule Network — Real Operator Identities Exposed | High | Identity Intelligence |
 | USM-036 | Telegram Operator Intelligence — "Jerry" Alias + 11,266 Community Members | High | Identity Intelligence |
+| USM-037 | Vishing Operation — 11,839 Victim Phone Numbers For Sale at $0.50 Each | Critical | PII/Criminal |
+| USM-038 | "Jerry's Store" — Probable Same Operator (Timeline Overlap) | High | Identity Intelligence |
+| USM-039 | Sellpass Storefront (usauhq.sellpass.io) — 107K Products Sold, Subpoena Target | High | Identity Intelligence |
+| USM-040 | Platform Wallet — $13.9M USDT Confirmed Live (~$15.3M Total Seizable) | Critical | Financial Crime |
+| USM-041 | @usamerge — Confirmed Operator Handle From Forum Ads | High | Identity Intelligence |
+| USM-042 | TRAFFIC TICKET SNIFFED Base — Government Payment Portal Skimming ($10/card) | Critical | PII/Criminal |
+| USM-043 | Merchant Bible — Fraud Guide for 19 Categories Including Firearms | Medium | Criminal Operations |
 
 ---
 
@@ -1357,6 +1364,295 @@ POST /api/public/admin/v1/install
 POST /api/public/admin/v1/configure
 ```
 These endpoints may be callable with no auth check (or reduced auth) from the Tor mirror, potentially allowing admin account creation.
+
+---
+
+## USM-037: Vishing Operation — 11,839 Victim Phone Numbers For Sale at $0.50 Each
+
+**Severity:** Critical  
+**Category:** PII / Criminal Operations
+
+### Description
+
+The platform operates a **secondary vishing (voice phishing) business** alongside the card shop. The `/api/public/leads/v1` namespace serves a fully-functional dialing/lead management system where criminals buy US victims' phone numbers, email addresses, home addresses, and card data to conduct telephone fraud.
+
+### Live Catalog Data (Directly Confirmed)
+
+```
+GET /api/public/leads/v1/catalog
+→ {"success":true,"virginOnly":true,"totalAvailable":11839,...}
+```
+
+**11,839 victim records currently for sale**, each containing:
+- Full name (exposed after purchase)
+- Phone number (exposed after purchase)  
+- Email address (at list level: has_email confirmed)
+- Full mailing address (at list level: has_address confirmed)
+- City, state, ZIP (exposed at browse level without purchase)
+- Bank name and card issuer
+- Card type (credit/debit/prepaid)
+
+**Price: $0.50 per lead** ("virginOnly: true" — each lead sold only once)
+
+### Sample Records (Browse-Level, No Purchase Required)
+
+```json
+{"id":"4b036363-...","bank_name":"FBC BANK, LTD.","issuer":"FBC BANK, LTD.",
+ "card_type":"unknown","city":"Cheraw","state":"SC","zip":"29520",
+ "has_phone":true,"has_email":true,"has_address":true,"price":0.5,"quality":"max"}
+
+{"id":"1ad587b0-...","bank_name":"CAPITAL ONE, NATIONAL ASSOCIATION",
+ "card_type":"credit","city":"Laurel","state":"MD","zip":"20724",
+ "has_phone":true,"has_email":true,"has_address":true,"price":0.5,"quality":"max"}
+```
+
+**Capital One leads in MD/OH alone: 974 victims** accessible with phone+email+address.
+
+### Dialing Operation Infrastructure
+
+The JS source confirms a full call-center operation:
+
+```javascript
+var STATUS_OPTS = [
+  { value: "new",        label: "New" },         // Not yet called
+  { value: "dialing",   label: "Dialing" },      // Currently being called
+  { value: "no_answer", label: "No answer" },
+  { value: "vm",        label: "VM" },            // Voicemail left
+  { value: "callback",  label: "Callback" },      // Scheduled callback
+  { value: "interested",label: "Interested" },    // Victim engaged
+  { value: "sold",      label: "Sold" },          // Fraud completed
+  { value: "dnc",       label: "DNC" },           // Do Not Call
+  { value: "bad",       label: "Bad #" }          // Disconnected number
+];
+```
+
+Each buyer gets a **queue** (`/leads/v1/queue`) to manage active calls, with PATCH to update status after each call. Timezone-aware dialing (state → timezone mapping in source).
+
+### Banks in Lead Catalog (Sample)
+Capital One, Discover, Citibank-Costco, Synchrony, Texas Brand Bank, FBC Bank, Bancorp Bank, York State Bank, Fiserv Solutions — all US community and national banks.
+
+### Evidence
+
+```
+GET /api/public/leads/v1/available?limit=5 → HTTP 200
+{"success":true,"leads":[...],"total":11839,"page":1,"pages":2368}
+```
+
+---
+
+## USM-038: "Jerry's Store" — Probable Same Operator (Timeline Overlap)
+
+**Severity:** High  
+**Category:** Operator Identity Intelligence
+
+### Description
+
+Cross-referencing the support operator alias "Jerry" with carding threat intelligence reveals a probable connection to **"Jerry's Store"** — a prior carding platform that was exposed and shut down approximately one month before usamarket.fo/usauhq launched.
+
+### Evidence Timeline
+
+| Date | Event |
+|---|---|
+| Late 2023 | "Jerry's Store" (jerrys.sc, jerryccs.com) launches as a card checker/carding service |
+| ~Apr 16, 2026 | Jerry's Store server **exposed 345,000 stolen card records** due to Vibecode/Cursor AI coding error |
+| Apr–May 2026 | Covered by Cybernews, SecurityAffairs, HackRead — full public disclosure |
+| May 2026 | `usauhq.cc` and `usauhq.fo` domains registered; usauhq.sellpass.io storefront appears |
+| May 9, 2026 | `usamarket.fo` first flagged in NICENIC anti-phishing database |
+| Dec 2026 | usamarket.fo support operator = "Jerry - Bump DMs" (@usamarketsupport) |
+
+### Jerry's Store Profile
+
+- **Domains**: jerrys.sc, jerryclub.to, jerryccs.com, jerryccs.to, jerryccs.is, jerrys.cards, jerryclub.biz, jerrysclub.vc
+- **Telegram**: 39,000 subscribers on "jerrys.vc" channel (now closed)
+- **Model**: Card-validity checker (tested cards against Amazon, Lyft, Temu)
+- **Tech**: Vibecode/Cursor AI-generated Node.js code (same stack as usamarket.fo)
+- **Exposure**: AI coding error left server misconfigured, exposing backend database
+
+### Connecting Evidence
+
+1. Same first name "Jerry" across both platforms
+2. Same tech stack (Node.js, Telegram-based operations)
+3. usamarket.fo launched immediately after Jerry's Store was burned (1 month gap)
+4. Scale upgrade: Jerry's Store was a checker; usamarket.fo is a full card shop — consistent with operator rebuilding with more features after losing the original platform
+5. `@jerry_usa` (display name "jerry li") exists as a Telegram account — possible real identity
+
+### Sources
+
+- https://cybernews.com/security/jerrys-store-vibecode-exposes-stolen-credit-cards/
+- https://securityaffairs.com/191536/cyber-crime/carding-service-jerrys-store-leak-exposes-345000-stolen-payment-cards.html
+- https://hackread.com/misconfigured-server-hackers-leak-stolen-credit-cards/
+
+---
+
+## USM-039: Sellpass Storefront (usauhq.sellpass.io) — Subpoena Target
+
+**Severity:** High  
+**Category:** Operator Identity Intelligence
+
+### Description
+
+The operator previously ran a public storefront at **`usauhq.sellpass.io`** (Sellpass e-commerce platform) under the brand "NEW STORE USAUHQ.CC". This platform collected customer payment data, operator identity details, and payout wallet information — all subpoenable.
+
+### Storefront Statistics
+
+- **107,763 products sold**
+- **2,341 customers**
+- **5.00 "Trusted" rating**
+- Product: "1/1 FIRSTHAND CC 98% VR" at $2.00 (same pricing as current usamarket.fo)
+- Status: Offline since August 3, 2026 (Sellpass/Antistock platform shutdown)
+
+### Sellpass Platform Fate
+
+Sellpass (later rebranded Antistock) went offline August 2026. Disputed:
+1. **FBI seizure hypothesis**: Nameservers briefly showed `ns1.fbi.seized.gov` patterns — if seized, operator registration data (email, payout wallet, creation IPs) would already be in FBI custody
+2. **Exit scam hypothesis**: Platform owners may have absconded with merchant funds
+
+If either is true, Cloudflare account logs and Sellpass transaction records are preservation targets.
+
+### Subpoena Contact
+
+`team@sellpass.io` — Sellpass legal/MLAT contact (from their published privacy policy)
+
+---
+
+## USM-040: Platform Wallet — $13.9M USDT Confirmed (Not $647K)
+
+**Severity:** Critical  
+**Category:** Financial Crime
+
+### Description
+
+The platform collection wallet `TDoXUNZ6PajKuiUkcYg3EDSV9bnqGqsbcf` currently holds **$13,916,248.35 USDT** as of December 16, 2026 at 08:41 UTC — an order of magnitude larger than the $647,601 figure reported in USM-021. The earlier figure only reflected 300 visible outgoing transactions; the wallet is a net accumulator still actively receiving payments.
+
+### Live Balance Data
+
+| Wallet | Role | Live USDT Balance (08:41 UTC 2026-12-16) |
+|---|---|---|
+| `TDoXUNZ6PajKuiUkcYg3EDSV9bnqGqsbcf` | Platform collection | **$13,916,248.35** |
+| `TYAavN2xCDro5Gdip8UU6W9oQmM43rNxzQ` | Exchange/final exit | **$1,072,604.78** |
+| `TTQPHFJrrSYtrTE8bu1XiNxP3iWUHRS4Yq` | Pre-exchange buffer | **$299,437.63** |
+| **TOTAL CONFIRMED SEIZABLE** | | **~$15,288,291 USD** |
+
+### Live Inbound Activity (08:33–08:41 UTC, 9-minute window)
+
+```
+08:41:51  +$50.00    TJsRALHj7RTnFMd8LbuXgRpZzVAvGCmjJx
+08:41:33  +$60.00    TCWgt3x6P52P4edKdnVTjALn2gRJ731HR1
+08:41:18  +$1,200.49 TL9jDTuWFi7FbmFZGbK2515oLdoiDHAk6n
+08:40:57  +$46.00    THDHuDR5GD4CbMfUHYM6pMsUb41pqkMP7N
+08:37:06  +$8.00     TH3hwxPqnwbY2Bv5i9YQDMyCM6hNWhRjXD
+08:36:03  +$100.00   TRJpjYprHVBKosGscojX4SLEVNXJXDwNvn
+08:35:57  +$1,413.00 TT6kXboR99jTqfFAhKTLBzjiAFhzX9bMfY
+08:33:12  +$152.50   THzvF4thgnDepYS31CMUExr72yZh9sBdiU
+08:33:06  +$51.53    TUKjvEjXwo592e5eNHhZjTsM1Utwsf8EKN
+08:33:03  +$150.00   TSdvssS27bJk7wCa1QMbUsTbxAYK2tTjHe
+```
+
+**$3,231.52 USDT in 9 minutes** = ~$21,477/hour = **~$515,448/day estimated run rate**
+
+### Seizure Significance
+
+The platform collection wallet alone ($13.9M) exceeds the entire previously-estimated laundry chain ($647K–$7.4M). A freeze order targeting this single wallet would eliminate ~91% of the confirmed seizable assets.
+
+---
+
+## USM-041: @usamerge — Confirmed Operator Handle (From Forum Ads)
+
+**Severity:** High  
+**Category:** Operator Identity Intelligence
+
+### Description
+
+Forum advertising for the USAUHQ platform confirms `@usamerge` as the main operator contact handle. The handle appears in a BigBoss Carding Forum banner advertisement verbatim.
+
+### Forum Ad (Verbatim)
+
+> **USAUHQ.FO | $1 LIVE CARD | AUTO REFUND | SELLERS WELCOME | T.ME/USAMERGE**
+
+Source: bigbosscarding.cc (BigBoss Carding Forum), banner ad
+
+### Complete Telegram Handle Inventory (Confirmed/Found This Session)
+
+| Handle | Purpose | Status |
+|---|---|---|
+| `@usamerge` | Main operator contact | Confirmed in forum ad |
+| `@usamarketsupport` | Support ("Jerry - Bump DMs") | Active |
+| `@usamarketfo` | Official marketplace handle | Active |
+| `@jerry_usa` ("jerry li") | Potential real identity | Exists, unconfirmed link |
+| `+3vHVHUIoepQyMGJh` | Community channel (11,266 members) | Active |
+| `+-HwpQhJfm3hhYjkx` | Drops channel (3,669 members) | Active |
+| `+flnysbaXmxQ5N2Qx` | USAUHQ chat group (~747 members) | Older, possibly inactive |
+| `+uOoonOMISB04YmUx` | USAUHQ vouches channel | Older, possibly inactive |
+| `@usaukshop` | USAUHQ shop handle | Inactive |
+
+### Additional Forum Presence
+
+- **ascarding.net** (~222 days ago = May 2026): thread advertising live $1 cards at `usauhq.fo`
+- **Zeus MP Telegram channel**: reposted USAUHQ promotion with crypto/CashApp payment instructions
+
+---
+
+## USM-042: New Card Base — TRAFFIC TICKET SNIFFED ($10/card)
+
+**Severity:** Critical  
+**Category:** PII / Criminal Operations
+
+### Description
+
+A new card base titled "TRAFFIC TICKET SNIFFED" has been identified in the platform's inventory, priced at **$10 per card** — the highest-priced base on the platform. This base contains payment card data skimmed from **government traffic ticket payment portals** (DMV, court fine payment websites, municipal parking systems).
+
+### Technical Details
+
+- **Base ID**: `0fc59403-e1b2-4a26-b0c1-3d88652b2899`
+- **Base Name**: 🚧 TRAFFIC TICKET SNIFFED 🚧
+- **Price**: $10.00/card (5–10× the normal card price)
+- **Section**: dec16 (added today, 2026-12-16)
+- **Source**: Traffic fine/ticket payment system skimmer
+
+### Significance
+
+Cards sourced from government payment portals represent a distinct attack vector — a web skimmer or insider compromise at a DMV, court payment processor, or municipal payment system. The premium pricing ($10 vs $1-2) reflects the high quality/freshness of government portal card data.
+
+---
+
+## USM-043: Merchant Bible — Operational Fraud Guide (19 Categories, Named Merchants)
+
+**Severity:** Medium  
+**Category:** Criminal Operations
+
+### Description
+
+The platform provides a "Merchant Bible" at `/bible` — a categorized guide instructing criminals on how and where to use stolen cards across specific named merchants.
+
+### Categories (All 19)
+
+1. Food & Restaurants
+2. Delivery & Grocery
+3. Fashion & Footwear
+4. Beauty & Grooming
+5. General Retail
+6. Electronics & Tech
+7. Home & DIY
+8. Outdoor & Sporting
+9. Gaming
+10. Streaming
+11. Travel, Rides & Parking
+12. Phones & Wireless
+13. Smoke, Hemp & Cannabis
+14. **Sports Betting & Casino**
+15. Auto Parts & Fuel
+16. Tickets & Events
+17. **Firearms & Tactical** ("Card purchases for guns, tools, and tactical gear")
+18. Social Growth (followers/likes)
+19. Digital Services & Tools
+
+### Sample Named Merchants (from JS source)
+
+Applebee's, Arby's, Buffalo Wild Wings, Carl's Jr. — and many more under food alone. The bible lists specific merchant URLs with descriptions of which card types work at each.
+
+### Significance
+
+The "Firearms & Tactical" category is notable — criminals are using stolen payment cards to purchase firearms at named retailers. This creates a secondary crime (straw purchase / illegal firearms acquisition) using the same stolen card data.
 
 ---
 

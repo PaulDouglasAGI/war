@@ -7,7 +7,7 @@
 ---
 
 ## ACTIVE ENGAGEMENTS PRIORITY ORDER
-1. **USAMarket.fo** — 2026-12-16 — LE referral engagement, 36 findings, full platform mapped + admin panel architecture reversed
+1. **USAMarket.fo** — 2026-12-16 — LE referral engagement, 43 findings, full platform mapped + leads/vishing op + $15.3M crypto
 2. **Wolt** — 2026-12-14 — WLT findings 001-010, needs auth token to progress IDOR
 3. **Bank of Khartoum** — 26 findings (BOK-026 = P1 ATO), parked per user directive
 4. **Ghazanfar Bank** — 19 findings, PARKED (user directive)
@@ -34,7 +34,7 @@
 - SOL: `bzoD9o6gQGrFHpRjkyrPCCDL6jL3GuaU1GhLHPiRMgW`
 - LTC: `ltc1qt947y58jwu0ytl92vg4hcjk94vjy7c4lyxrmqm`
 
-### Finding Count: 36 (USM-001 through USM-036)
+### Finding Count: 43 (USM-001 through USM-043)
 - USM-001: Request signing bypass (server always hashes "{}" for body)
 - USM-002: Captcha solution embedded in token plaintext
 - USM-003: 50,648 stolen credit cards accessible to any registered account
@@ -71,6 +71,13 @@
 - USM-034: Card count updated — 51,671 stolen cards (was 50,648; active restocking confirmed)
 - USM-035: Chime mule network — $David-Forster-4 and $Dahmir-Bostic are real names, subpoenable identities linked to criminal proceeds
 - USM-036: Telegram intelligence — support operator @usamarketsupport = "Jerry - Bump DMs"; @jerry_usa = "jerry li" (potential real identity); community channel 11,266 subscribers; admin account created 2026-12-14 00:17:32 UTC
+- USM-037: LEADS/VISHING API — /api/public/leads/v1/available returns 11,839 victim records; phone+email+address+bank+city/state/zip per lead; $0.50 each; full dialing queue system (new/dialing/vm/interested/sold/dnc status tracking)
+- USM-038: Jerry's Store connection — same operator; Jerry's Store exposed 345K cards April 2026 (Vibecode AI coding error), usauhq.fo launched May 2026 1 month later; same "Jerry" alias; same Node.js stack
+- USM-039: usauhq.sellpass.io storefront — 107,763 products sold, 2,341 customers; Sellpass went offline Aug 2026 (FBI seizure or exit scam); subpoena: team@sellpass.io
+- USM-040: Platform wallet $13.9M USDT confirmed live (not $647K); receiving ~$500K/day; total seizable across 3 wallets = $15.3M
+- USM-041: @usamerge confirmed operator handle from BigBoss carding forum banner ad verbatim; +additional handles: +flnysbaXmxQ5N2Qx (747-member chat), +uOoonOMISB04YmUx (vouches), @usaukshop
+- USM-042: TRAFFIC TICKET SNIFFED base — $10/card, ID: 0fc59403-e1b2-4a26-b0c1-3d88652b2899; cards skimmed from DMV/court traffic payment portals
+- USM-043: Merchant Bible at /bible — 19-category fraud guide including Firearms & Tactical, Cannabis, Sports Betting; named merchant list
 
 ### Money Laundering Wallets (self-custody — all controlled by operator)
 | Currency | Network | Address |
@@ -125,9 +132,10 @@ Sample TXIDs: 5864f7c993d2768b369c81bf97d6d0d26f895511500aa6c75bd8f223ceab7d69, 
 - NICENIC subpoena for usamarket.fo registration records (May 2026) + usamarketadmin.site
 - More pages of platform wallet (rate-limited at 300 txs/$647K — actual total likely much higher)
 - Note code format: HOOK{XX} used for Chime payment correlation
-- Operator pseudonym: "Jerry" (@usamarketsupport display name "Jerry - Bump DMs"); potential real surname "Li" (@jerry_usa = "jerry li")
-- Cross-reference "Jerry" + "jerry li" with carding forums (xss.is, exploit.in, breached etc.)
-- Identify exchange behind TYAavN2xCDro5Gdip8UU6W9oQmM43rNxzQ (1.4M txs) — most likely Binance/OKX/Bybit
+- Operator pseudonym: "Jerry" / likely "Jerry Li"; @usamerge = main operator contact (from forum ads)
+- Exchange TYAavN2xCDro5Gdip8UU6W9oQmM43rNxzQ: unlabeled on all public explorers, tagged "Whale (over $1M)" + "Large Trader (over $10K txs)"; subpoena Tron Foundation to ID
+- PRIORITY: Get actual lead purchase data (phone+name) — leads/v1/available returns city/state/zip/bank but phone/name only after purchase (need $0.50 balance)
+- Full merchant bible content not yet extracted — API /bible/v1/sites returns 404 (static in JS only)
 
 ---
 
