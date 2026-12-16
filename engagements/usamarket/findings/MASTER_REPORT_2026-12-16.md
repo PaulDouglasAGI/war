@@ -1819,15 +1819,26 @@ LeakRadar.io (a breach intelligence platform) has indexed a file containing **8 
 
 - **File:** `usamarket.fo-8-829.txt`
 - **Category:** Stealer logs (infostealer malware capture)
-- **Credential count:** **26 customer emails + 26 auth logins** (confirmed by direct observation of LeakRadar preview)
-- **Note on filename:** "8" likely refers to 8 unique domains in the log batch; 829 = total lines across all domains; 26 is the count scoped to usamarket.fo specifically
+- **Total credentials:** **26** (confirmed by direct observation of LeakRadar preview — "26 results")
+- **Source URLs confirmed in preview:** `http://usamarket.fo/auth/login`, `https://usamarket.fo/auth/login`, `http://usamarket.fo` — all pointing to the platform login page
+- **Credential type breakdown (from LeakRadar preview):** Mix of `Email` type and `Username` type entries
 - **Date Indexed:** November 22, 2026
 - **Source:** https://leakradar.io/en/leaks/254791
-- **Status:** Paywalled (requires Starter plan to view plaintext)
+- **Status:** Paywalled (requires Starter plan — buttons visible: "Unlock with Starter", "Mass Unlock", "Export", "Add to Monitoring")
+
+### Critical Analysis — Email vs Username Type Breakdown
+
+This distinction is highly significant:
+
+**"Email" type credentials:** Regular usamarket.fo customers do NOT use email to log in. The platform creates an internal anonymous email (`anon_<accountNumber>@usauhq.internal`) that is never presented to users and cannot be used for login. Therefore, **Email-type credentials captured at `/auth/login` almost certainly belong to admin or staff accounts**, which use the email format `admin_<timestamp>@usamarket.local`. These are the credentials of the operator and support staff — captured by infostealer malware running on their own machines.
+
+**"Username" type credentials:** Consistent with regular customer accounts, where the account number (e.g., `579233555758340300334628`) was captured by the infostealer as the username field.
 
 ### Significance
 
-26 credentials is a meaningful sample from a carding site — infostealers hitting these sites specifically target operator workstations, not just random users. Admin email format is `admin_<timestamp>@usamarket.local`; if any of the 26 match that pattern, this is a direct path to platform compromise. Law enforcement should **subpoena LeakRadar.io** for the plaintext credential content — this is the highest-value single subpoena target for compromise of the operator's own account.
+The Email-type entries in this batch are the **highest-priority single subpoena target in this entire investigation**. If any of the 26 credentials match the admin email format (`admin_<timestamp>@usamarket.local`), law enforcement would have the plaintext password to the operator's own admin account — full platform compromise, real-time access to all 51,000+ card transactions, buyer/seller identities, and operator identity confirmation.
+
+**Primary subpoena target: LeakRadar.io** — request plaintext credentials filtered for `@usamarket.local` and `@usauhq.internal` email domains from file `usamarket.fo-8-829.txt`.
 
 ---
 
